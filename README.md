@@ -21,6 +21,7 @@ docs/           proposal, reports, figures
 explorer/       GSR Clip Explorer: one GSR clip with video, imputation and pass/dribble predictions
 jersey/         Jersey Board: where the jersey reader fails and what fixing it is worth
 live/           Live Board: possession model running on a replayed tracking feed
+where/          Where Board: pipeline position error and trajectory imputation results
 notebooks/      exploration and analysis
 results/        metrics and logs (checkpoints are not tracked)
 scripts/        training / evaluation / demo entry points
@@ -102,7 +103,7 @@ Fills gaps of up to 1 s inside on-screen player tracks (linear, cubic P-spline, 
 
 With the measured noise (test, mean ADE over 0.2 to 1 s gaps): Kalman 0.771 m, the original GRU 0.782 m, a GRU retrained on measured noise 0.700 m, and a Kalman with the mean bias removed 0.715 m. Most of the retrained GRU's gain is bias correction.
 
-Protocol, commands and full tables: [docs/imputation.md](docs/imputation.md). Measurement: `scripts/measure_pipeline_noise.py`, `results/pipeline_noise/`; re-run: `results/pipeline_eval/`.
+Protocol, commands and full tables: [docs/imputation.md](docs/imputation.md). The Where Board (`where/`) shows these results on one page. Measurement: `scripts/measure_pipeline_noise.py`, `results/pipeline_noise/`; re-run: `results/pipeline_eval/`.
 
 ## Possession model
 
@@ -143,6 +144,10 @@ Without the server, `live/replay.json` holds an 8-minute recording of the same m
 ### Jersey Board (`jersey/`)
 
 What correct jersey numbers are worth in GS-HOTA, where MMOCR fails (with player crops at real pixel size) and the Koshkina and Elder results on 5 clips. Static page: serve the folder with `python -m http.server`. See [jersey/README.md](jersey/README.md).
+
+### Where Board (`where/`)
+
+How far the GSR pipeline's positions are from the labels (calibration failures, bias, error across the pitch) and how each imputer does under clean, i.i.d. and measured noise, with four worked gaps from SNGS-021. Static page made by `scripts/export_where_board.py`: serve the folder with `python -m http.server`. See [where/README.md](where/README.md).
 
 ### GSR Clip Explorer (`explorer/`)
 
