@@ -310,7 +310,7 @@ function readTokens() { const cs = getComputedStyle(document.documentElement);
   for (const k of ["bg","surface-2","ink","muted","line","board","board-line","mark","cam","home","away","pass","good","bad","s-model","s-sc","s-near"]) tok[k] = cs.getPropertyValue("--" + k).trim(); }
 const SOURCES = [
   { id: "match", label: "Full match · Wellington Phoenix v Melbourne Victory (tracking)", file: "replay.json" },
-  { id: "gsr", label: "GSR clip SNGS-021 · real broadcast video (30 s)", file: "replay_gsr.json", video: "broadcast_gsr.mp4" },
+  { id: "gsr", label: "GSR clip SNGS-021 · real broadcast video (15 s)", file: "replay_gsr.json", video: "broadcast_gsr.mp4" },
 ];
 let R = null, FR = [], EV = [], SRC = SOURCES[0], live = false, cur = null, idx = 0, playing = true, speed = 1, msHist = [], view = "board";
 const cache = {};
