@@ -18,9 +18,7 @@ This project builds on the SoccerNet GSR baseline and focuses on three component
 configs/        experiment configs (yaml)
 data/           datasets (not tracked; see Data section)
 docs/           proposal, reports, figures
-explorer/       GSR Clip Explorer: one GSR clip with video, imputation and pass/dribble predictions
-jersey/         Jersey Board: where the jersey reader fails and what fixing it is worth
-live/           Live Board: possession model running on a replayed tracking feed
+dashboard/      one page for the project: broadcast view with Who / Where / What next layers, plus the analysis boards
 notebooks/      exploration and analysis
 results/        metrics and logs (checkpoints are not tracked)
 scripts/        training / evaluation / demo entry points
@@ -90,7 +88,7 @@ MMOCR reads the correct number for 11.3% of the 3,017 tracklets whose player has
 | Koshkina and Elder | 29.60 | 20.35 | 43.16 | 38.3% | 79% |
 | Correct per tracklet | 33.47 | 28.34 | 39.64 | | |
 
-The Koshkina pipeline code (`src/jersey/koshkina_bridge.py`, `src/jersey/run_koshkina.py`) is on the `koshkina` branch and the run is in `notebooks/gsr_baseline_colab_midterm_Koshkina.ipynb`. The Jersey Board (`jersey/`) shows both analyses; see [jersey/README.md](jersey/README.md).
+The Koshkina pipeline code (`src/jersey/koshkina_bridge.py`, `src/jersey/run_koshkina.py`) is on the `koshkina` branch and the run is in `notebooks/gsr_baseline_colab_midterm_Koshkina.ipynb`. The jersey analysis tab of the dashboard (`dashboard/jersey/`) shows both analyses; see [dashboard/jersey/README.md](dashboard/jersey/README.md).
 
 ## Trajectory imputation
 
@@ -127,26 +125,27 @@ Test matches (1886347, 1996436, 2011166), never seen in training:
 
 SkillCorner's passing-option model makes one call per possession, so the comparison is not frame for frame: our model is stronger just before the pass and weaker at the start of the possession.
 
-## Demos
+## Dashboard
 
-### Live Board (`live/`)
+Everything is on one page in [`dashboard/`](dashboard/README.md):
 
-Replays a match as a 10 Hz feed and runs the possession model on each frame as it arrives.
+```bash
+cd dashboard
+npx http-server -p 8000      # or: python3 -m http.server 8000 (no video seeking)
+# open http://localhost:8000
+```
+
+- **Broadcast** (default): three SoccerNet GSR clips with the video as the base and three layers to turn on: **Who** (tracker boxes and jersey numbers, MMOCR vs Koshkina and Elder), **Where** (pitch map; off-camera players filled by the measured-noise GRU) and **What next** (ball carrier, pass options and outcome probabilities).
+- **Tabs**: jersey analysis, position analysis, the live board and the clip explorer.
+
+The live board can also run on a live 10 Hz feed:
 
 ```bash
 python scripts/live_demo.py --match-dir ~/data/skillcorner/data/matches/2011166 --start-min 10
 # open http://localhost:8000   (--speed 2 for double speed)
 ```
 
-Without the server, `live/replay.json` holds an 8-minute recording of the same match (made with `--record`); serve the folder with `python -m http.server` to watch it. See [live/README.md](live/README.md).
-
-### Jersey Board (`jersey/`)
-
-What correct jersey numbers are worth in GS-HOTA, where MMOCR fails (with player crops at real pixel size) and the Koshkina and Elder results on 5 clips. Static page: serve the folder with `python -m http.server`. See [jersey/README.md](jersey/README.md).
-
-### GSR Clip Explorer (`explorer/`)
-
-One SoccerNet GSR clip (SNGS-021) with the broadcast video, labeled boxes, the trajectory imputation gap lab, 1 s path forecasts and pass/dribble predictions drawn on the video. See [explorer/README.md](explorer/README.md).
+Live at https://cmu-soccer-gsr.github.io/soccer-trajectory-prediction/ (deployed from `dashboard/` by GitHub Actions). Video: SoccerNet-GSR (Somers et al., CVPRW 2024).
 
 ## Contributing
 

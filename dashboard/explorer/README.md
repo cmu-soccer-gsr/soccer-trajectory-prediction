@@ -8,7 +8,7 @@ imputation, and the test-set results.
 ## Run locally
 
 ```bash
-cd explorer
+cd dashboard/explorer
 python3 -m http.server 8000
 # open http://localhost:8000
 ```
@@ -25,8 +25,8 @@ Opening `index.html` directly (file://) does not work: the page loads its data w
 `broadcast.mp4` is not committed (`*.mp4` is git-ignored). Recreate it with:
 
 ```bash
-python scripts/export_explorer_data.py --clip-dir data/SNGS-021 --results results --out explorer
-python scripts/export_forecasts.py --clip-dir data/SNGS-021 --results results --out explorer
+python scripts/export_explorer_data.py --clip-dir data/SNGS-021 --results results --out dashboard/explorer
+python scripts/export_forecasts.py --clip-dir data/SNGS-021 --results results --out dashboard/explorer
 ```
 
 `data/SNGS-021` is the clip folder from `valid.zip` (frames in `img1/` and `Labels-GameState.json`).

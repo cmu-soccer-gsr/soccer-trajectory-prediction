@@ -20,8 +20,8 @@ Use a test match (1886347, 1996436 or 2011166) so the model has not seen the gam
 ## Recording
 
 ```bash
-python scripts/live_demo.py --match-dir ~/data/skillcorner/data/matches/2011166 --start-min 16.5 --minutes 8 --record live/replay.json
-cd live && python -m http.server 8000
+python scripts/live_demo.py --match-dir ~/data/skillcorner/data/matches/2011166 --start-min 16.5 --minutes 8 --record dashboard/live/replay.json
+cd dashboard/live && python -m http.server 8000
 ```
 
 With `--record` the same engine runs over the stretch as fast as it can and saves every frame's output, the measured processing times and SkillCorner's possession events for that stretch. The page then replays it and fills in "Calls vs what happened": for each pass, the model's top option 0.5 s before the ball was played next to the actual receiver.
@@ -34,7 +34,7 @@ Pick the source above the stage and switch between **Board** (top-down) and **Br
 - **GSR clip SNGS-021**: the real broadcast video, with the predictions drawn through a per-frame pitch-to-image homography fitted to the labeled boxes. Made with:
 
 ```bash
-python scripts/record_gsr_clip.py --explorer explorer --out live/replay_gsr.json --video broadcast_gsr.mp4
+python scripts/record_gsr_clip.py --explorer dashboard/explorer --out dashboard/live/replay_gsr.json --video broadcast_gsr.mp4
 ```
 
 The GSR clip only has the players on screen (the SkillCorner feed the model was trained on also estimates the ones off screen), and it has no event record, so there is no calls table for it.

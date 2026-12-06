@@ -13,8 +13,8 @@ The MMOCR numbers are copied from `notebooks/gsr_baseline_colab_midterm.ipynb` a
 
 ```bash
 python scripts/export_jersey_board.py --states data/processed/game_states_valid.csv.gz \
-    --clip-dir data/SNGS-021 --explorer explorer --out jersey
-cd jersey && python -m http.server 8000
+    --clip-dir data/SNGS-021 --explorer dashboard/explorer --out dashboard/jersey
+cd dashboard/jersey && python -m http.server 8000
 ```
 
 To add per-tracklet predictions, export `jersey_tracklets.csv` from the notebook (cell 15 writes it to Drive) and it can be plugged into the page.
