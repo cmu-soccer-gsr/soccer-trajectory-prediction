@@ -81,7 +81,7 @@ def main():
     ap.add_argument("--minutes", type=float, default=None)
     ap.add_argument("--speed", type=float, default=1.0)
     ap.add_argument("--port", type=int, default=8000)
-    ap.add_argument("--page-dir", default=REPO / "live", type=Path)
+    ap.add_argument("--page-dir", default=REPO / "dashboard" / "live", type=Path)
     ap.add_argument("--record", type=Path, default=None)
     a = ap.parse_args()
     mid = a.match_dir.name

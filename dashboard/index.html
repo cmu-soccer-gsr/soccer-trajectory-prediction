@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Who, Where, What Next</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* VOICE: an analyst's workstation, calm and exact. IDEA: the tactics board folder, one tab per question.
+   PICTURE: each tab is a live board; the overview shows the three questions as one row of result cards.
+   COLOUR and TYPE: the same whiteboard / chalkboard tokens and fonts as the four boards.
+   LAYOUT: a slim top bar with the tabs, the active board filling the rest of the screen. */
+:root{color-scheme:light;--bg:#f6f7f8;--surface:#fff;--surface-2:#e9edf0;--ink:#15191d;--muted:#59626b;--line:#d3d9df;--who:#cc3626;--where:#1d5bbf;--next:#17895a;
+  --display:"Big Shoulders Display","Arial Narrow",sans-serif;--body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#131917;--surface:#19211e;--surface-2:#232d29;--ink:#edf0ea;--muted:#9ea8a2;--line:#2f3a35;--who:#f2806b;--where:#6fa3f2;--next:#42c98f}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#131917;--surface:#19211e;--surface-2:#232d29;--ink:#edf0ea;--muted:#9ea8a2;--line:#2f3a35;--who:#f2806b;--where:#6fa3f2;--next:#42c98f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--body);display:flex;flex-direction:column;overflow:hidden}
+a{color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;gap:16px;padding:10px max(2vw,12px);background:var(--surface);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{font:800 22px/1 var(--display);letter-spacing:.01em;white-space:nowrap}
+.brand span{color:var(--muted);font-weight:700}
+nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1}
+nav::-webkit-scrollbar{display:none}
+nav a{flex:none;display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;color:var(--muted);white-space:nowrap}
+nav a:hover{background:var(--surface-2);color:var(--ink)}
+nav a[aria-selected=true]{background:var(--ink);color:var(--bg)}
+nav a:focus-visible,button:focus-visible{outline:3px solid var(--where);outline-offset:2px}
+nav i{width:9px;height:9px;border-radius:50%;flex:none}
+nav .sep{flex:none;width:1px;background:var(--line);margin:6px 6px}
+@media(max-width:700px){.brand span{display:none}.top{gap:6px;padding-bottom:6px}nav{flex-basis:100%}}
+main{flex:1;position:relative}
+.pane{position:absolute;inset:0;overflow:auto}
+.pane[hidden]{display:none}
+.pane iframe{border:0;width:100%;height:100%;display:block;background:var(--bg)}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);pointer-events:none}
+</style>
+<header class="top">
+  <div class="brand">Who, Where, What Next <span>· Soccer GSR</span></div>
+  <nav role="tablist" aria-label="Views">
+    <a href="#broadcast" role="tab" data-tab="broadcast">Broadcast</a>
+    <span class="sep" aria-hidden="true"></span>
+    <a href="#who" role="tab" data-tab="who"><i style="background:var(--who)"></i>Who: jersey analysis</a>
+    <a href="#where" role="tab" data-tab="where"><i style="background:var(--where)"></i>Where: position analysis</a>
+    <a href="#what-next" role="tab" data-tab="what-next"><i style="background:var(--next)"></i>What next: live board</a>
+    <a href="#clip" role="tab" data-tab="clip">Clip explorer</a>
+  </nav>
+</header>
+
+<style>
+/* broadcast view */
+.bc{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;padding:16px max(2vw,12px);min-height:100%;align-items:start}
+@media(max-width:1000px){.bc{grid-template-columns:minmax(0,1fr)}}
+.stage-wrap{display:flex;flex-direction:column;gap:10px}
+.stage{position:relative;width:100%;aspect-ratio:16/9;background:#0b0f0d;border-radius:10px;overflow:hidden;max-height:calc(100vh - 236px);margin:0 auto}
+.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.stage video{object-fit:contain}
+.hint{position:absolute;left:12px;bottom:12px;background:rgba(0,0,0,.62);color:#fff;font-size:14px;padding:6px 10px;border-radius:6px;pointer-events:none}
+.toggles{display:flex;gap:8px;flex-wrap:wrap}
+.tg{flex:1 1 0;display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 14px;border-radius:10px;border:2px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;text-align:left}
+.tg b{font:800 22px/1 var(--display);letter-spacing:.01em}
+.tg span{display:block;font-size:13px;color:var(--muted);line-height:1.25}
+.tg .sw{flex:none;width:34px;height:20px;border-radius:10px;background:var(--surface-2);position:relative;transition:background .15s}
+.tg .sw::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--muted);transition:transform .15s,background .15s}
+.tg[aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 12%,var(--surface))}
+.tg[aria-pressed=true] .sw{background:var(--c)}
+.tg[aria-pressed=true] .sw::after{transform:translateX(14px);background:#fff}
+.ctl{display:flex;align-items:center;gap:10px}
+.ctl button{min-width:44px;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:700 14px var(--body);cursor:pointer;padding:0 12px}
+.ctl input[type=range]{flex:1;accent-color:var(--ink)}
+.ctl .t{font-variant-numeric:tabular-nums;font-size:14px;color:var(--muted);white-space:nowrap}
+.side{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card h3{margin:0 0 6px;font:800 22px/1.05 var(--display);display:flex;align-items:center;gap:8px}
+.card h3 i{width:10px;height:10px;border-radius:50%}
+.card p{margin:0 0 6px;font-size:14px;color:var(--muted)}
+.card .src{font-size:12.5px;color:var(--muted);margin-top:8px;margin-bottom:0}
+.kv{display:grid;grid-template-columns:1fr auto;gap:2px 12px;font-size:14px;margin:6px 0}
+.kv dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.kv dt{color:var(--muted)}
+.leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--muted);margin:4px 0}
+.leg span{display:inline-flex;align-items:center;gap:5px}
+.leg i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.bars{display:grid;gap:6px;margin:8px 0}
+.bar{display:grid;grid-template-columns:54px 1fr 44px;align-items:center;gap:8px;font-size:14px}
+.bar .tr{height:10px;background:var(--surface-2);border-radius:5px;overflow:hidden}
+.bar .fl{height:100%;background:var(--next);border-radius:5px}
+.bar em{font-style:normal;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+#mini{width:100%;aspect-ratio:115/78;display:block;border-radius:8px}
+.intro .big{font:800 30px/1 var(--display)}
+.intro .row{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:baseline;margin:10px 0}
+.intro .row small{color:var(--muted);font-size:13.5px}
+.intro .row .q{font:800 18px/1 var(--display);display:flex;align-items:center;gap:6px}
+.intro .row .q i{width:9px;height:9px;border-radius:50%}
+.card[hidden]{display:none}
+.credit{margin:-4px 0 0;font-size:12.5px;color:var(--muted)}
+.clipsel{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.clipsel span{font:800 18px/1 var(--display);margin-right:4px}
+.clipsel button{min-height:36px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font:700 14px var(--body);cursor:pointer}
+.clipsel button[aria-checked=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg{display:flex;background:var(--surface-2);border-radius:8px;padding:3px;margin:8px 0}
+.seg button{flex:1;min-height:36px;border:0;border-radius:6px;background:none;color:var(--muted);font:700 13.5px var(--body);cursor:pointer}
+.seg button[aria-checked=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.15)}
+@media(max-width:600px){.tg span{display:none}.tg{padding:8px 10px;gap:8px;min-height:48px}.tg b{font-size:19px;white-space:nowrap}.tg .sw{display:none}.toggles{flex-wrap:nowrap;gap:6px}.tg{justify-content:center}.bc{padding:10px}}
+</style>
+
+<main>
+  <section class="pane" id="p-broadcast" role="tabpanel" hidden>
+    <div class="bc">
+      <div class="stage-wrap">
+        <div class="clipsel" role="radiogroup" aria-label="Clip"><span>Clip</span><button role="radio" data-c="021" aria-checked="true">SNGS-021 · Kick-off</button><button role="radio" data-c="047" aria-checked="false">SNGS-047 · Goal</button><button role="radio" data-c="090" aria-checked="false">SNGS-090 · Shot on target</button></div>
+        <div class="stage" id="stage">
+          <video id="vid" muted playsinline preload="auto"></video>
+          <canvas id="ov"></canvas>
+          <div class="hint" id="hint">Turn on Who, Where or What next below</div>
+        </div>
+        <div class="ctl">
+          <button id="play" aria-label="Play">Play</button>
+          <input id="scrub" type="range" min="0" max="749" value="0" aria-label="Frame">
+          <span class="t" id="time">0:00.0</span>
+          <button id="speed" aria-label="Playback speed">1×</button>
+        </div>
+        <p class="credit">Video: SoccerNet-GSR validation set (Somers et al., CVPRW 2024), shown for research demonstration.</p>
+        <div class="toggles" role="group" aria-label="Layers">
+          <button class="tg" data-layer="who" aria-pressed="false" style="--c:var(--who)"><i class="sw"></i><div><b>Who</b><span>Detected players, teams and jersey numbers</span></div></button>
+          <button class="tg" data-layer="where" aria-pressed="false" style="--c:var(--where)"><i class="sw"></i><div><b>Where</b><span>Pitch map; GRU fills players off camera</span></div></button>
+          <button class="tg" data-layer="next" aria-pressed="false" style="--c:var(--next)"><i class="sw"></i><div><b>What next</b><span>Ball carrier and likely pass receivers</span></div></button>
+        </div>
+      </div>
+
+      <aside class="side">
+        <div class="card intro" id="c-intro">
+          <h3>One broadcast, three questions</h3>
+          <p id="clipDesc">SoccerNet GSR broadcast clip, 30 seconds of one camera.</p>
+          <div class="row"><span class="q"><i style="background:var(--who)"></i>Who</span><small>Koshkina–Elder reader: GS-HOTA <b>18.85 → 25.64</b> on 58 clips</small></div>
+          <div class="row"><span class="q"><i style="background:var(--where)"></i>Where</span><small>Pipeline position error <b>0.72 m</b> median; measured-noise GRU fills gaps at <b>70.0 cm</b></small></div>
+          <div class="row"><span class="q"><i style="background:var(--next)"></i>What next</span><small>Receiver at release <b>74%</b> (SkillCorner 64%), <b>2.3 ms</b> per frame</small></div>
+          <p class="src">The tabs at the top open the full analysis behind each number.</p>
+        </div>
+
+        <div class="card" id="c-who" hidden>
+          <h3><i style="background:var(--who)"></i>Who</h3>
+          <p>Boxes, teams and track IDs from the GSR tracker on this clip; numbers from the reader chosen below, checked against the SoccerNet labels.</p>
+          <div class="seg" role="radiogroup" aria-label="Jersey number reader"><button role="radio" data-r="0" aria-checked="false">MMOCR baseline</button><button role="radio" data-r="1" aria-checked="true">Koshkina–Elder (ours)</button></div>
+          <div class="seg" id="fixSeg" role="radiogroup" aria-label="Player roles"><button role="radio" data-f="0" aria-checked="false">Pipeline roles</button><button role="radio" data-f="1" aria-checked="true">+ kit-colour fix</button></div>
+          <p class="src" id="fixNote" style="margin-top:0"></p>
+          <div class="leg"><span><i style="background:var(--tl)"></i>Left team</span><span><i style="background:var(--tr)"></i>Right team</span><span><i style="background:#cfd4d1"></i>Referee</span></div>
+          <dl class="kv" id="whoKv"></dl>
+          <p class="src">Number tags: green matches the label, red is wrong, “?” means the player has a labeled number the pipeline did not read. A red “GK ✗” or “Ref ✗” is a role error: the labels disagree with the role the pipeline gave. Typical cases are an assistant referee called a goalkeeper, or players in a yellow kit called referees (SNGS-047). Both readers see the same tracks; only the numbers change. Results over all 58 clips are in the Who tab.</p>
+        </div>
+
+        <div class="card" id="c-where" hidden>
+          <h3><i style="background:var(--where)"></i>Where</h3>
+          <canvas id="mini"></canvas>
+          <div class="leg"><span><i style="background:var(--tl)"></i>Left</span><span><i style="background:var(--tr)"></i>Right</span><span><i style="border:2px solid #fff;background:var(--muted);border-radius:50%"></i>Off camera, filled by GRU</span><span><i style="border:2px dashed var(--muted);background:none;border-radius:50%"></i>Not seen again, estimate</span><span><i style="background:rgba(255,255,255,.25);border:1px solid var(--muted)"></i>Camera view</span></div>
+          <dl class="kv" id="whereKv"></dl>
+          <p class="src">On camera: SoccerNet pitch labels. Off camera: when the player comes back into view later, the gap is filled by our GRU trained on measured pipeline noise (70.0 cm test error on gaps up to 1 s), using the positions before and after the gap. * marks gaps longer than 1 s, beyond what it was trained on. Players who never come back are carried forward from where they were last seen, with a ring that grows with time unseen. Edge arrows on the video point to off-camera players; dashed rings mark players inside the frame without a label.</p>
+        </div>
+
+        <div class="card" id="c-next" hidden>
+          <h3><i style="background:var(--next)"></i>What next</h3>
+          <p id="nextHead">Ball carrier and pass receivers from the possession model.</p>
+          <div class="bars" id="outBars"></div>
+          <dl class="kv" id="nextKv"></dl>
+          <p class="src">Model trained on 14 A-League matches of SkillCorner tracking, run frame by frame on this clip's positions (10 Hz). Arrow width and the % are the chance that the next pass goes to that player.</p>
+        </div>
+      </aside>
+    </div>
+  </section>
+  <section class="pane" id="p-who" role="tabpanel" hidden></section>
+  <section class="pane" id="p-where" role="tabpanel" hidden></section>
+  <section class="pane" id="p-what-next" role="tabpanel" hidden></section>
+  <section class="pane" id="p-clip" role="tabpanel" hidden></section>
+</main>
+
+<script>
+{
+  const SRC = { who: "jersey/index.html", where: "where/index.html", "what-next": "live/index.html", clip: "explorer/index.html" };
+  const TITLES = { who: "Jersey analysis", where: "Position analysis", "what-next": "Live board", clip: "Clip explorer" };
+  const tabs = [...document.querySelectorAll("nav a")];
+  const vid = document.getElementById("vid");
+  const syncTheme = (f) => {
+    try {
+      const t = document.documentElement.getAttribute("data-theme");
+      const d = f.contentDocument && f.contentDocument.documentElement;
+      if (!d) return;
+      if (t) d.setAttribute("data-theme", t); else d.removeAttribute("data-theme");
+    } catch (e) {}
+  };
+  const show = (id) => {
+    if (!document.getElementById("p-" + id)) id = "broadcast";
+    tabs.forEach((a) => a.setAttribute("aria-selected", String(a.dataset.tab === id)));
+    document.querySelectorAll(".pane").forEach((p) => { p.hidden = p.id !== "p-" + id; });
+    if (id !== "broadcast" && !vid.paused) vid.pause();
+    const pane = document.getElementById("p-" + id);
+    if (SRC[id] && !pane.querySelector("iframe")) {
+      const note = document.createElement("div");
+      note.className = "load";
+      note.textContent = "Loading " + TITLES[id].toLowerCase() + "…";
+      const f = document.createElement("iframe");
+      f.title = TITLES[id];
+      f.src = SRC[id];
+      f.addEventListener("load", () => { note.remove(); syncTheme(f); });
+      pane.append(note, f);
+    }
+    if (id === "broadcast") window.dispatchEvent(new Event("resize"));
+    try { localStorage.setItem("gsr-hub-tab", id); } catch (e) {}
+  };
+  const current = () => location.hash.slice(1) || (() => { try { return localStorage.getItem("gsr-hub-tab"); } catch (e) { return null; } })() || "broadcast";
+  window.addEventListener("hashchange", () => show(location.hash.slice(1) || "broadcast"));
+  new MutationObserver(() => document.querySelectorAll("iframe").forEach(syncTheme))
+    .observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  show(current());
+}
+</script>
+
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const vid = $("vid"), cv = $("ov"), mini = $("mini");
+  const FPS = 25, IW = 1920, IH = 1080, L = 105, W = 68;
+  const ON = { who: false, where: false, next: false }; let READER = 1, FIX = 1;
+  let N = 750, C = null, GRU = null, WHO = null, R = null, H = null, OFF = null, frame = -1;
+  const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const TEAM = { left: "#38bdf8", right: "#f472b6", ref: "#cfd4d1" };
+  document.documentElement.style.setProperty("--tl", TEAM.left);
+  document.documentElement.style.setProperty("--tr", TEAM.right);
+  const teamOf = (t) => t === "left" || t === 0 ? TEAM.left : t === "right" || t === 1 ? TEAM.right : TEAM.ref;
+
+  /* homography: clip pitch metres -> 1920x1080 image */
+  const proj = (h, x, y) => { const d = h[6] * x + h[7] * y + 1; return [(h[0] * x + h[1] * y + h[2]) / d, (h[3] * x + h[4] * y + h[5]) / d, d]; };
+  const inv = (h) => { const a = h[0], b = h[1], c = h[2], d = h[3], e = h[4], f = h[5], g = h[6], k = h[7], i = 1;
+    const A = e * i - f * k, B = -(d * i - f * g), Cc = d * k - e * g, det = a * A + b * B + c * Cc;
+    return [A / det, -(b * i - c * k) / det, (b * f - c * e) / det, B / det, (a * i - c * g) / det, -(a * f - c * d) / det, Cc / det, -(a * k - b * g) / det, (a * e - b * d) / det]; };
+  const unproj = (m, u, v) => { const w = m[6] * u + m[7] * v + m[8]; if (w <= 1e-9) return null; return [(m[0] * u + m[1] * v + m[2]) / w, (m[3] * u + m[4] * v + m[5]) / w]; };
+
+  /* off-camera estimate, causal: last seen position + decaying velocity */
+  function buildOff() {
+    const last = {}, out = [];
+    const TAU = 1.0, VMAX = 8;
+    for (let f = 0; f < N; f++) {
+      const here = new Set(), fr = C.frames[f] || [];
+      for (const [id, , , , , px, py] of fr) {
+        const tr = C.tracks[id]; if (!tr || tr.role === "ball" || px == null) continue; here.add(id);
+        const p = last[id]; let vx = 0, vy = 0;
+        if (p) { const dt = (f - p.f) / FPS; if (dt > 0 && dt < .5) { vx = (px - p.x) / dt; vy = (py - p.y) / dt; vx = p.vx * .8 + vx * .2; vy = p.vy * .8 + vy * .2; } else { vx = p.vx; vy = p.vy; } }
+        const s = Math.hypot(vx, vy); if (s > VMAX) { vx *= VMAX / s; vy *= VMAX / s; }
+        last[id] = { f, x: px, y: py, vx, vy };
+      }
+      const est = [];
+      const g = {}; for (const [id, x, y, L] of (GRU && GRU.frames[f]) || []) g[id] = [x, y, L];
+      for (const id in last) { if (here.has(+id) || here.has(id)) continue; const p = last[id], dt = (f - p.f) / FPS;
+        if (g[id]) { const [x, y, L2] = g[id]; est.push({ id: +id, x, y, dt, gru: true, long: L2 > 25, r: .7 + .3 * L2 / 25 }); continue; }
+        const k = TAU * (1 - Math.exp(-dt / TAU));
+        est.push({ id: +id, x: p.x + p.vx * k, y: p.y + p.vy * k, dt, r: Math.min(15, .6 + 1.8 * dt) }); }
+      out.push(est);
+    }
+    return out;
+  }
+
+  const nearestR = (t) => { const fr = R.frames; let lo = 0, hi = fr.length - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (fr[m].vt < t) lo = m; else hi = m; }
+    return Math.abs(fr[lo].vt - t) <= Math.abs(fr[hi].vt - t) ? fr[lo] : fr[hi]; };
+
+  function fit(c) { const r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    const ctx = c.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return [ctx, r.width, r.height]; }
+
+  function tag(ctx, x, y, s, fg, bg, size = 12) {
+    ctx.font = "700 " + size + "px 'Atkinson Hyperlegible', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const w = ctx.measureText(s).width + 8, h = size + 6; ctx.fillStyle = bg;
+    ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, 3); ctx.fill(); ctx.fillStyle = fg; ctx.fillText(s, x, y + .5); }
+  function arrow(ctx, a, b, col, lw) { const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), gap = 10, hl = 8 + lw * 1.2;
+    const bx = b[0] - Math.cos(ang) * gap, by = b[1] - Math.sin(ang) * gap, ax = a[0] + Math.cos(ang) * gap, ay = a[1] + Math.sin(ang) * gap;
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = lw; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx - Math.cos(ang) * hl * .6, by - Math.sin(ang) * hl * .6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx - hl * Math.cos(ang - .45), by - hl * Math.sin(ang - .45)); ctx.lineTo(bx - hl * Math.cos(ang + .45), by - hl * Math.sin(ang + .45)); ctx.closePath(); ctx.fill(); }
+
+  /* the video area: contain-fit of a 16:9 frame */
+  function draw() {
+    if (!C) return;
+    const [ctx, w, h] = fit(cv); ctx.clearRect(0, 0, w, h);
+    const sc = Math.min(w / IW, h / IH), ox = (w - IW * sc) / 2, oy = (h - IH * sc) / 2;
+    const P = (u, v) => [ox + u * sc, oy + v * sc];
+    const f = frame, hm = H[f]; if (!hm) return;
+    const ring = (x, y, r) => { ctx.beginPath(); for (let k = 0; k <= 28; k++) { const a = k / 28 * Math.PI * 2, q = proj(hm, x + r * Math.cos(a), y + r * Math.sin(a)); const [u, v] = P(q[0], q[1]); k ? ctx.lineTo(u, v) : ctx.moveTo(u, v); } };
+
+    if (ON.where && OFF) {
+      for (const e of OFF[f]) {
+        const q = proj(hm, e.x, e.y); if (q[2] <= 0) continue;
+        const [u, v] = P(q[0], q[1]); const cx = ox + IW * sc / 2, cy = oy + IH * sc / 2;
+        const dx = u - cx, dy = v - cy, m = 18, sx = (IW * sc / 2 - m) / Math.abs(dx || 1e-6), sy = (IH * sc / 2 - m) / Math.abs(dy || 1e-6), s = Math.min(sx, sy, 1);
+        if (s >= 1) { const col = teamOf(C.tracks[e.id].team); ring(e.x, e.y, .9); ctx.setLineDash([5, 4]); ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.stroke(); ctx.setLineDash([]);
+          const jj = C.tracks[e.id].jersey; tag(ctx, u, v + 14, (e.gru ? "GRU" : "est") + (jj ? " #" + jj : ""), "#fff", "rgba(0,0,0,.65)", 10.5); continue; }
+        const ex = cx + dx * s, ey = cy + dy * s, ang = Math.atan2(dy, dx), col = teamOf(C.tracks[e.id].team);
+        ctx.save(); ctx.translate(ex, ey); ctx.rotate(ang); ctx.fillStyle = col; ctx.globalAlpha = Math.max(.35, 1 - e.dt / 12);
+        ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-6, -8); ctx.lineTo(-2, 0); ctx.lineTo(-6, 8); ctx.closePath(); ctx.fill(); ctx.restore();
+        const j = C.tracks[e.id].jersey;
+        const lx = ex - Math.cos(ang) * 22, ly = ey - Math.sin(ang) * 18;
+        ctx.globalAlpha = Math.max(.45, 1 - e.dt / 12); if (j) tag(ctx, lx, ly, "#" + j, "#fff", "rgba(0,0,0,.6)", 11); ctx.globalAlpha = 1;
+      }
+    }
+
+    if (ON.who) {
+      for (const e of WHO.frames[f] || []) { const [id, x, y, bw, bh] = e, team = FIX ? e[13] : e[5], role = FIX ? e[12] : e[6], rk = FIX ? e[14] : e[11], jn = READER ? e[9] : e[7], ok = READER ? e[10] : e[8];
+        const [u, v] = P(x, y), col = role === 2 ? TEAM.ref : teamOf(team);
+        ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.strokeRect(u, v, bw * sc, bh * sc);
+        let s, bg = "rgba(0,0,0,.7)";
+        if (role === 2) { s = rk === 0 ? "Ref ✗" : "Ref"; if (rk === 0) bg = "#c0392b"; }
+        else if (jn != null) { s = "#" + jn; bg = ok === 1 ? "#178a4f" : ok === 0 ? "#c0392b" : "rgba(0,0,0,.7)"; }
+        else s = ok === -1 ? "?" : "";
+        if (role === 1) { s = rk === 0 ? "GK ✗" : "GK " + s; if (rk === 0) bg = "#c0392b"; }
+        if (s) tag(ctx, u + bw * sc / 2, v - 9, s, "#fff", bg, 11);
+        ctx.font = "600 9.5px 'Atkinson Hyperlegible', sans-serif"; ctx.fillStyle = col; ctx.textAlign = "left"; ctx.textBaseline = "top";
+        if (bh * sc > 34) ctx.fillText("id " + id, u + 2, v + bh * sc + 2);
+      }
+    }
+
+    if (ON.next) {
+      const m = nearestR(f / FPS);
+      if (m && m.pl && m.c != null) {
+        const at = {}; for (const [pid, x, y] of m.pl) at[pid] = [x, -y];
+        if (at[m.c]) {
+          const o = P(...proj(hm, ...at[m.c]));
+          const opts = (m.op || []).map(([pid, p]) => ({ pid, j: m.o[0] * p })).filter((o) => o.j >= .05 && at[o.pid]);
+          for (const { pid, j } of opts) { const q = P(...proj(hm, ...at[pid]));
+            ctx.globalAlpha = Math.min(1, .45 + j * 1.6); arrow(ctx, o, q, "#ffd23f", 1.5 + j * 9); ctx.globalAlpha = 1;
+            const n = R.roster.players[pid] && R.roster.players[pid].n;
+            tag(ctx, (o[0] + q[0]) / 2, (o[1] + q[1]) / 2 - 10, (n != null ? "#" + n + " " : "") + Math.round(j * 100) + "%", "#ffd23f", "rgba(0,0,0,.7)", 12); }
+          ring(at[m.c][0], at[m.c][1], 1.4); ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.stroke();
+        }
+      }
+    }
+  }
+
+  function drawMini() {
+    if (!ON.where || !C) return;
+    const [ctx, w, h] = fit(mini); const pad = 6, s = Math.min((w - 2 * pad) / (L + 10), (h - 2 * pad) / (W + 10));
+    const cx = w / 2, cy = h / 2, M = (x, y) => [cx + x * s, cy + y * s];
+    ctx.fillStyle = "#2c6a3e"; ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 12; i += 2) { const [a] = M(-L / 2 + i * L / 12, 0); ctx.fillStyle = "#307344"; ctx.fillRect(a, cy - W / 2 * s, L / 12 * s, W * s); }
+    ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 1.2;
+    const rect = (x0, y0, x1, y1) => { const [a, b] = M(x0, y0), [c, d] = M(x1, y1); ctx.strokeRect(a, b, c - a, d - b); };
+    rect(-L / 2, -W / 2, L / 2, W / 2); ctx.beginPath(); ctx.moveTo(...M(0, -W / 2)); ctx.lineTo(...M(0, W / 2)); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, 9.15 * s, 0, 7); ctx.stroke();
+    for (const g of [-1, 1]) { rect(g * L / 2, -20.16, g * (L / 2 - 16.5), 20.16); rect(g * L / 2, -9.16, g * (L / 2 - 5.5), 9.16); }
+    /* camera view */
+    const hi = H[frame] ? inv(H[frame]) : null, pts = [];
+    const edge = (u0, v0, u1, v1) => { for (let k = 0; k <= 24; k++) { const q = unproj(hi, u0 + (u1 - u0) * k / 24, v0 + (v1 - v0) * k / 24); if (q) pts.push([Math.max(-70, Math.min(70, q[0])), Math.max(-48, Math.min(48, q[1]))]); } };
+    if (hi) { edge(0, IH, IW, IH); edge(IW, IH, IW, 0); edge(IW, 0, 0, 0); edge(0, 0, 0, IH); }
+    if (pts.length > 2) { ctx.fillStyle = "rgba(255,255,255,.16)"; ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.setLineDash([4, 3]); ctx.beginPath(); pts.forEach((p, i) => { const q = M(...p); i ? ctx.lineTo(...q) : ctx.moveTo(...q); }); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.setLineDash([]); }
+    const r = Math.max(5, s * 1.5);
+    for (const e of OFF[frame]) { const [u, v] = M(e.x, e.y), col = teamOf(C.tracks[e.id].team);
+      if (!e.gru) { ctx.globalAlpha = .18; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(u, v, e.r * s, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+      ctx.fillStyle = e.gru ? col + "aa" : "rgba(0,0,0,.25)"; ctx.strokeStyle = e.gru ? "#fff" : col; ctx.lineWidth = 1.6; ctx.setLineDash(e.gru ? [] : [3, 2]); ctx.beginPath(); ctx.arc(u, v, r, 0, 7); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+      const j = C.tracks[e.id].jersey; if (j) { ctx.fillStyle = col; ctx.font = "700 " + Math.round(r * 1.1) + "px 'Atkinson Hyperlegible', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(j, u, v + .5); } }
+    for (const [id, , , , , x, y] of C.frames[frame] || []) { const tr = C.tracks[id]; if (!tr || x == null) continue; const [u, v] = M(x, y);
+      if (tr.role === "ball") { ctx.fillStyle = "#fff"; ctx.strokeStyle = "#111"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(u, v, 3.2, 0, 7); ctx.fill(); ctx.stroke(); continue; }
+      const col = tr.role === "referee" ? TEAM.ref : teamOf(tr.team); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(u, v, r, 0, 7); ctx.fill();
+      if (tr.jersey) { ctx.fillStyle = "#0b1a12"; ctx.font = "700 " + Math.round(r * 1.1) + "px 'Atkinson Hyperlegible', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(tr.jersey, u, v + .5); } }
+    const on = (C.frames[frame] || []).filter(([id]) => C.tracks[id] && !["ball", "referee"].includes(C.tracks[id].role)).length;
+    const gr = OFF[frame].filter((e) => e.gru), es = OFF[frame].filter((e) => !e.gru);
+    $("whereKv").innerHTML = `<dt>On camera</dt><dd>${on}</dd><dt>Off camera, filled by GRU</dt><dd>${gr.length}${gr.some((e) => e.long) ? " *" : ""}</dd><dt>Not seen again, estimated</dt><dd>${es.length}</dd>`;
+  }
+
+  function panels() {
+    $("c-intro").hidden = ON.who || ON.where || ON.next;
+    $("c-who").hidden = !ON.who; $("c-where").hidden = !ON.where; $("c-next").hidden = !ON.next;
+    $("hint").hidden = ON.who || ON.where || ON.next;
+    if (ON.who && WHO) { const d = WHO.frames[frame] || [], pl = d.filter((e) => e[FIX ? 12 : 6] !== 2), rd = pl.filter((e) => e[READER ? 9 : 7] != null), S = WHO.st[READER];
+      $("whoKv").innerHTML = `<dt>Detections in frame</dt><dd>${d.length}</dd><dt>Numbers read</dt><dd>${rd.length} of ${pl.length}</dd><dt>Labeled-number boxes read right (whole clip)</dt><dd>${S.ok} of ${S.lab} (${Math.round(100 * S.ok / S.lab)}%)</dd><dt>Read wrong (whole clip)</dt><dd>${S.bad}</dd><dt>Role errors in frame</dt><dd>${d.filter((e) => e[FIX ? 14 : 11] === 0).length}</dd><dt>Role errors (whole clip)</dt><dd>${WHO.re[FIX]}</dd><dt>Track IDs (labels: ${WHO.ids.gt})</dt><dd>${WHO.ids.n}</dd>`; }
+    if (ON.next && R) { const m = nearestR(frame / FPS);
+      if (m.c == null) { $("nextHead").textContent = "No carrier in this frame: the ball is in flight or not tracked."; $("outBars").innerHTML = ""; $("nextKv").innerHTML = ""; }
+      else { const n = R.roster.players[m.c] && R.roster.players[m.c].n, tm = R.roster.players[m.c] && R.roster.players[m.c].team === "home" ? "left" : "right";
+        $("nextHead").innerHTML = `Ball carrier: <b>${n != null ? "#" + n : "unlabeled player"}</b> (${tm} team). Next action:`;
+        $("outBars").innerHTML = ["Pass", "Loss", "Shot"].map((k, i) => `<div class="bar"><span>${k}</span><div class="tr"><div class="fl" style="width:${(m.o[i] * 100).toFixed(1)}%"></div></div><em>${Math.round(m.o[i] * 100)}%</em></div>`).join("");
+        const top = (m.op || []).slice(0, 3).map(([pid, p]) => { const q = R.roster.players[pid]; return `<dt>${q && q.n != null ? "#" + q.n : "Unlabeled"}</dt><dd>${Math.round(m.o[0] * p * 100)}%</dd>`; }).join("");
+        $("nextKv").innerHTML = top; } }
+  }
+
+  const fmt = (t) => Math.floor(t / 60) + ":" + (t % 60).toFixed(1).padStart(4, "0");
+  function setFrame(f, force) { f = Math.max(0, Math.min(N - 1, f)); if (f === frame && !force) return; frame = f;
+    $("scrub").value = f; $("time").textContent = fmt(f / FPS) + " / " + fmt(N / FPS).replace(/\.0$/, ""); panels(); draw(); drawMini(); }
+  const fromVideo = () => Math.min(N - 1, Math.floor(vid.currentTime * FPS + 1e-4));
+  function loop() { if (!vid.paused) setFrame(fromVideo()); requestAnimationFrame(loop); }
+  vid.addEventListener("seeked", () => setFrame(fromVideo(), true));
+  vid.addEventListener("ended", () => { $("play").textContent = "Play"; });
+  vid.addEventListener("play", () => { $("play").textContent = "Pause"; });
+  vid.addEventListener("pause", () => { $("play").textContent = "Play"; });
+  $("play").onclick = () => { if (vid.paused) { if (vid.ended) vid.currentTime = 0; vid.play().catch(() => {}); } else vid.pause(); };
+  $("scrub").oninput = (e) => { vid.pause(); vid.currentTime = (+e.target.value + .5) / FPS; setFrame(+e.target.value); };
+  $("speed").onclick = () => { vid.playbackRate = vid.playbackRate === 1 ? .5 : 1; $("speed").textContent = vid.playbackRate === 1 ? "1×" : "0.5×"; };
+  document.querySelectorAll("#fixSeg button").forEach((b) => b.onclick = () => { FIX = +b.dataset.f; document.querySelectorAll("#fixSeg button").forEach((x) => x.setAttribute("aria-checked", String(x === b))); setFrame(frame, true); });
+  document.querySelectorAll(".seg:not(#fixSeg) button").forEach((b) => b.onclick = () => { READER = +b.dataset.r; document.querySelectorAll(".seg:not(#fixSeg) button").forEach((x) => x.setAttribute("aria-checked", String(x === b))); setFrame(frame, true); });
+  document.querySelectorAll(".tg").forEach((b) => b.onclick = () => { const k = b.dataset.layer; ON[k] = !ON[k]; b.setAttribute("aria-pressed", String(ON[k])); setFrame(frame, true); });
+  document.addEventListener("keydown", (e) => { if (document.getElementById("p-broadcast").hidden || e.target.closest("input,textarea")) return;
+    if (e.key === " ") { e.preventDefault(); $("play").click(); }
+    else if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); vid.pause(); const f = frame + (e.key === "ArrowRight" ? 1 : -1) * (e.shiftKey ? 25 : 1); vid.currentTime = (Math.max(0, Math.min(N - 1, f)) + .5) / FPS; setFrame(f); }
+    else if (e.key === "1" || e.key === "2" || e.key === "3") document.querySelectorAll(".tg")[+e.key - 1].click(); });
+  window.addEventListener("resize", () => { if (C) setFrame(frame, true); });
+
+  const CLIPS = [
+    { id: "021", label: "Kick-off", files: ["explorer/clip.json", "who.json", "live/replay_gsr.json", "explorer/forecast.json", "where_gru.json"], video: "explorer/broadcast.mp4" },
+    { id: "047", label: "Goal", dir: "clips/047/" },
+    { id: "090", label: "Shot on target", dir: "clips/090/" },
+  ];
+  CLIPS.forEach((c) => { if (c.dir) { c.files = ["clip.json", "who.json", "replay_gsr.json", "forecast.json", "where_gru.json"].map((f) => c.dir + f); c.video = c.dir + "broadcast.mp4"; } });
+  const cache = {};
+  const getJSON = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(u); return r.json(); });
+  let started = false, cur = null;
+  function loadClip(k) {
+    const cl = CLIPS.find((c) => c.id === k) || CLIPS[0]; cur = cl.id;
+    document.querySelectorAll(".clipsel button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.c === cl.id)));
+    vid.pause(); vid.src = cl.video; $("hint").textContent = "Loading clip…"; $("hint").hidden = false;
+    try { localStorage.setItem("gsr-hub-clip", cl.id); } catch (e) {}
+    (cache[cl.id] = cache[cl.id] || Promise.all(cl.files.map(getJSON)))
+    .then(([c, w, r, fc, g]) => {
+      if (cur !== cl.id) return;
+      C = c; WHO = w; R = r; H = fc.homography; GRU = g; N = c.n;
+      if (!w.st) { const all = w.frames.flat();
+        w.st = [8, 10].map((k) => { const lab = all.filter((e) => e[k] != null); return { ok: lab.filter((e) => e[k] === 1).length, bad: lab.filter((e) => e[k] === 0).length, lab: lab.length }; });
+        w.re = [11, 14].map((k) => all.filter((e) => e[k] === 0).length);
+        w.ids = { n: new Set(all.map((e) => e[0])).size, gt: Object.values(c.tracks).filter((t) => t.role !== "ball").length }; }
+      $("scrub").max = N - 1; const fx = w.fix || { tracks: [] };
+      $("fixNote").textContent = fx.tracks.length ? `The detector calls ${fx.tracks.length} tracks “referee”, ${fx.refPerFrame} per frame on average, more than can be on the pitch. Their kit colour splits into two groups; the large group is a team kit, so those tracks become players of the team with fewer detected players. Role errors over the clip: ${w.re[0]} → ${w.re[1]}.` : "Kit-colour fix: no change on this clip (at most one referee detected per frame)."; $("hint").textContent = "Turn on Who, Where or What next below";
+      const inf = c.info || {};
+      $("clipDesc").textContent = `SoccerNet GSR clip ${inf.name || "SNGS-" + cl.id}: ${(inf.action_class || cl.label).toLowerCase()}, half ${String(inf.game_time_start || "").replace(" - ", ", ")}, ${Math.round(N / FPS)} seconds of one broadcast camera. Each layer answers one question on top of the video.`;
+      OFF = buildOff(); frame = -1; setFrame(0, true); if (!started) { started = true; requestAnimationFrame(loop); }
+    })
+    .catch((e) => { $("hint").textContent = "Could not load overlay data (" + e.message + ")"; });
+  }
+  document.querySelectorAll(".clipsel button").forEach((b) => b.onclick = () => { if (b.dataset.c !== cur) loadClip(b.dataset.c); });
+  loadClip((() => { try { return localStorage.getItem("gsr-hub-clip"); } catch (e) { return null; } })() || "021");
+}
+</script>
+</body>
+</html>

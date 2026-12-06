@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GSR Where Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Atkinson+Hyperlegible:wght@400;700&family=Overpass+Mono:wght@400;500;600&display=swap">
+<style>
+/* VOICE: the analyst's bench, same tactics-board family as the Live Board and Jersey Board.
+   IDEA: a match-analysis sheet for "where is each player": first how wrong the pipeline is, then how well gaps get filled.
+   PICTURE: the noise sweep (error vs how noisy the context is) beside what the error is made of; then one gap drawn on a pitch grid.
+   COLOUR and TYPE: white board, ink black, one colour per method; Big Shoulders titles, Atkinson body, Overpass Mono numbers.
+   LAYOUT: header strip of headline figures, two-column result band, gap lab, measurement details, takeaways. */
+:root {
+  --bg: #f6f7f8; --surface: #ffffff; --surface-2: #e9edf0; --ink: #15191d; --muted: #59626b; --line: #d3d9df;
+  --accent: #15191d; --accent-ink: #ffffff; --board: #ffffff; --grid: #e3e8ec; --bad: #cc3626; --good: #17895a;
+  --m-linear: #8a939b; --m-spline: #17895a; --m-kalman: #b06f00; --m-kalman_debiased: #7b4fc4; --m-gru: #6fa3f2; --m-gru_pn: #1d5bbf;
+  --display: "Big Shoulders Display", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: "Overpass Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #131917; --surface: #19211e; --surface-2: #232d29; --ink: #edf0ea; --muted: #9ea8a2; --line: #2f3a35;
+  --accent: #edf0ea; --accent-ink: #131917; --board: #1e2a25; --grid: #2a3631; --bad: #f2806b; --good: #42c98f;
+  --m-linear: #8f9993; --m-spline: #42c98f; --m-kalman: #d9a336; --m-kalman_debiased: #a98be6; --m-gru: #9cc2f7; --m-gru_pn: #4f8be0;
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #131917; --surface: #19211e; --surface-2: #232d29; --ink: #edf0ea; --muted: #9ea8a2; --line: #2f3a35;
+  --accent: #edf0ea; --accent-ink: #131917; --board: #1e2a25; --grid: #2a3631; --bad: #f2806b; --good: #42c98f;
+  --m-linear: #8f9993; --m-spline: #42c98f; --m-kalman: #d9a336; --m-kalman_debiased: #a98be6; --m-gru: #9cc2f7; --m-gru_pn: #4f8be0;
+  color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.5 var(--body); margin: 0; overflow-x: clip;
+  padding: 18px max(16px, env(safe-area-inset-right, 0px)) 48px max(16px, env(safe-area-inset-left, 0px)); }
+.wrap { max-width: 1440px; margin: 0 auto; display: grid; gap: 44px; }
+h1, h2 { font-family: var(--display); font-weight: 800; text-transform: uppercase; letter-spacing: .02em; margin: 0; line-height: 1; text-wrap: balance; }
+h1 { font-size: clamp(38px, 5vw, 60px); } h2 { font-size: 30px; }
+h3 { font: 800 20px/1.05 var(--display); text-transform: uppercase; letter-spacing: .03em; margin: 0; }
+.sub { font-size: 14px; color: var(--muted); }
+.note { font-size: 14px; color: var(--muted); max-width: 72ch; margin: 0; }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+header.top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px 28px; padding-bottom: 16px; border-bottom: 3px solid var(--ink); }
+header.top .ttl { display: grid; gap: 6px; }
+.strip { display: flex; flex-wrap: wrap; font-family: var(--mono); font-size: 13px; }
+.strip > span { display: grid; gap: 2px; padding: 4px 14px; border-left: 1px solid var(--line); }
+.strip > span:first-child { border-left: 0; padding-left: 0; }
+.strip small { color: var(--muted); font-size: 12px; }
+.strip b { font: 800 26px/1 var(--display); letter-spacing: .03em; }
+.lede { font-size: 18px; max-width: 80ch; margin: 0; }
+.sec-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 10px 20px; margin-bottom: 16px; }
+.sec-head .note { margin-top: 6px; }
+.two { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+.chart { display: grid; gap: 8px; align-content: start; position: relative; }
+.fig { position: relative; width: 100%; height: 340px; }
+.fig > svg, .fig > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+.keys { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; color: var(--muted); }
+.keys button { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 4px 0; min-height: 28px; }
+.keys button[aria-pressed="false"] { opacity: .4; }
+.keys button:focus-visible { outline: 2px solid var(--m-gru_pn); outline-offset: 2px; }
+.sw { display: inline-block; width: 18px; height: 3px; border-radius: 1px; }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1.5px solid var(--ink); border-radius: 4px; overflow: hidden; }
+.seg button { font: 700 14px var(--body); color: var(--ink); background: transparent; border: 0; border-left: 1.5px solid var(--ink); padding: 8px 12px; cursor: pointer; min-height: 40px; }
+.seg button:first-child { border-left: 0; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.seg button:focus-visible { outline: 2px solid var(--m-gru_pn); outline-offset: -3px; }
+.stack-bars { display: grid; gap: 14px; }
+.sbar { display: grid; gap: 6px; }
+.sbar .lbl { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; }
+.sbar .tr { display: flex; height: 30px; border-radius: 2px; overflow: hidden; background: var(--surface-2); }
+.sbar .tr i { display: grid; place-items: center; font: 600 13px var(--mono); color: #fff; white-space: nowrap; overflow: hidden; }
+.kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 3px; }
+.kpis div { padding: 10px 14px; border-left: 1px solid var(--line); display: grid; gap: 2px; }
+.kpis div:first-child { border-left: 0; }
+.kpis b { font: 600 26px/1.1 var(--mono); }
+.kpis span { font-size: 14px; } .kpis small { font-size: 13px; color: var(--muted); }
+table.plain { width: 100%; border-collapse: collapse; font-size: 15px; }
+table.plain th, table.plain td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+table.plain th { font: 700 13px var(--body); color: var(--muted); border-bottom: 1.5px solid var(--ink); }
+table.plain td.r, table.plain th.r { text-align: right; font-family: var(--mono); white-space: nowrap; }
+tr.best td { font-weight: 700; }
+.scroll { overflow-x: auto; }
+.lab { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr); gap: 32px; align-items: start; }
+.lab .fig { height: 420px; border: 1.5px solid var(--line); border-radius: 3px; background: var(--board); }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 12px; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: 3px; padding: 6px 9px; font: 500 13px/1.45 var(--mono); color: var(--ink); box-shadow: 0 2px 10px rgba(0,0,0,.12); white-space: nowrap; z-index: 2; }
+.takes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 32px; }
+.takes div { border-top: 3px solid var(--ink); padding-top: 10px; display: grid; gap: 6px; }
+.takes p { margin: 0; font-size: 15px; }
+footer { font-size: 14px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 14px; }
+@media (max-width: 1000px) { .two, .lab { grid-template-columns: minmax(0, 1fr); } .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kpis div:nth-child(odd) { border-left: 0; } .kpis div { border-top: 1px solid var(--line); } }
+@media (max-width: 600px) { .takes { grid-template-columns: minmax(0, 1fr); } .fig { height: 280px; } .lab .fig { height: 320px; } table.plain { font-size: 13px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="ttl">
+      <div class="sub">Where each player is: GSR pipeline positions and trajectory imputation, CMU 11-785 Group 15</div>
+      <h1>GSR Where Board</h1>
+    </div>
+    <div class="strip" id="strip"></div>
+  </header>
+
+  <section>
+    <p class="lede" id="lede"></p>
+  </section>
+
+  <section class="two">
+    <div class="chart">
+      <h3>Gap-filling error as the context gets noisier</h3>
+      <p class="note">Test set, 5,556 windows of 3 s with a hidden gap of 0.2 to 1 s; mean error over the hidden frames, averaged over gap lengths. "Measured" is the noise model fitted on the real GSR pipeline, scaled ×0.5 to ×1.5.</p>
+      <div class="keys" id="kSweep"></div>
+      <div class="fig" id="fSweep"><svg id="sSweep" role="img" aria-label="Mean imputation error by noise condition"></svg></div>
+    </div>
+    <div class="chart">
+      <h3>What the pipeline's position error is made of</h3>
+      <p class="note">GSR baseline output against the labels, 58 validation clips, matched per frame in the image so tracking mistakes do not count as position error.</p>
+      <div class="stack-bars" id="breakdown"></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <div><h2>One gap, filled</h2>
+        <p class="note">A real track from clip <span id="labClip"></span>: 3 s of a player's path with the middle 1 s hidden. Each method fills the hidden second from the frames around it; error is measured against the label. Noisy context adds i.i.d. noise of <span id="labSigma"></span> m to the observed frames.</p></div>
+    </div>
+    <div class="controls">
+      <div class="seg" id="exSeg" role="group" aria-label="Example"></div>
+      <div class="seg" id="condSeg" role="group" aria-label="Context">
+        <button data-c="clean" aria-pressed="false">Clean context</button><button data-c="noisy" aria-pressed="true">Noisy context</button>
+      </div>
+    </div>
+    <div class="lab">
+      <div class="fig" id="fLab"><canvas id="cLab" aria-label="Player path with the hidden second filled by each method"></canvas></div>
+      <div class="chart">
+        <h3>Error on this gap</h3>
+        <table class="plain"><thead><tr><th>Method</th><th class="r">Mean</th><th class="r">Mid-gap</th></tr></thead><tbody id="labTbl"></tbody></table>
+        <p class="note">Grey band: labeled path. Dots: what the method sees. Square: start of the window.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <div><h2>Error by gap length</h2>
+        <p class="note">Each line is one method; whiskers are 95% intervals over windows. Pick the noise condition.</p></div>
+      <div class="seg" id="noiseSeg" role="group" aria-label="Noise condition"></div>
+    </div>
+    <div class="two">
+      <div class="chart"><div class="keys" id="kGap"></div>
+        <div class="fig" id="fGap"><svg id="sGap" role="img" aria-label="Error by gap length"></svg></div></div>
+      <div class="chart"><h3>Mean over gap lengths</h3>
+        <div class="scroll"><table class="plain"><thead><tr><th>Method</th><th class="r">Error</th><th class="r">vs Kalman</th><th class="r">Track error</th></tr></thead><tbody id="gapTbl"></tbody></table></div>
+        <p class="note">Track error removes the window's constant offset from the target: how well the fill continues the observed track, rather than how close it lands to the true position.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><div><h2>The pipeline, measured</h2>
+      <p class="note" id="measNote"></p></div></div>
+    <div class="kpis" id="kpis"></div>
+    <div class="two" style="margin-top:28px">
+      <div class="chart"><h3>Calibration failures per clip</h3>
+        <p class="note">Share of frames where the median player is more than 3 m off; one bar per validation clip, sorted.</p>
+        <div class="fig" id="fClip" style="height:260px"><svg id="sClip" role="img" aria-label="Calibration failure rate per clip"></svg></div></div>
+      <div class="chart"><h3>Error across the pitch</h3>
+        <p class="note">Median error on good frames by the player's labeled y (m): the far touchline is further from the camera.</p>
+        <div class="stack-bars" id="byY"></div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2 style="margin-bottom:16px">What we take from it</h2>
+    <div class="takes">
+      <div><h3>The camera, not the gap, sets the error</h3><p id="t1"></p></div>
+      <div><h3>The GRU's lead was an artefact of easy noise</h3><p id="t2"></p></div>
+      <div><h3>Most of the gain is bias correction</h3><p id="t3"></p></div>
+      <div><h3>Next</h3><p>Flag calibration failures without labels and treat those frames as missing, run imputation on the pipeline's own broken tracks, add teammates and opponents as context for longer gaps, then plug the best imputer in after tracking and measure GS-HOTA.</p></div>
+    </div>
+  </section>
+
+  <footer>Data: SoccerNet Game State Reconstruction (labels v1.3), validation clips for the noise measurement, test split for imputation. Made by <span class="num">scripts/export_where_board.py</span> from <span class="num">results/pipeline_eval</span>, <span class="num">results/pipeline_noise</span> and the explorer gap lab. Protocol: <span class="num">docs/imputation.md</span>.</footer>
+</div>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const NAMES = { linear: "Linear", spline: "Cubic P-spline", kalman: "Kalman (CV + RTS)", kalman_debiased: "Kalman, bias removed", gru: "BiGRU, i.i.d. noise", gru_pn: "BiGRU, measured noise" };
+const NOISE = [["0.0", "Clean"], ["0.25", "i.i.d. 0.25 m"], ["pipeline:0.5", "Measured ×0.5"], ["pipeline", "Measured ×1"], ["pipeline:1.5", "Measured ×1.5"]];
+const tok = {}; const readTok = () => { const cs = getComputedStyle(document.documentElement);
+  for (const k of ["ink", "muted", "line", "grid", "board", "bad", "good", "surface-2", ...Object.keys(NAMES).map((m) => "m-" + m)]) tok[k] = cs.getPropertyValue("--" + k).trim(); };
+const col = (m) => tok["m-" + m];
+const f2 = (v) => v.toFixed(2), cm = (v) => (v * 100).toFixed(1) + " cm", pct = (v) => Math.round(v * 100) + "%";
+const fmtM = (v) => v < 0.1 ? cm(v) : v.toFixed(2) + " m";
+let D, S = { ex: 0, cond: "noisy", noise: "pipeline", hide: new Set(["spline"]) };
+
+function svgSize(svg) { const r = svg.parentElement.getBoundingClientRect(); return [Math.max(200, r.width), Math.max(160, r.height)]; }
+function tipper(fig) { let t = fig.querySelector(".tip"); if (!t) { t = document.createElement("div"); t.className = "tip"; t.hidden = true; fig.appendChild(t); } return t; }
+function keys(el, methods, onToggle) {
+  el.innerHTML = methods.map((m) => `<button data-m="${m}" aria-pressed="${!S.hide.has(m)}"><i class="sw" style="background:${col(m)}"></i>${esc(NAMES[m])}</button>`).join("");
+  el.querySelectorAll("button").forEach((b) => b.onclick = () => { const m = b.dataset.m; S.hide.has(m) ? S.hide.delete(m) : S.hide.add(m); onToggle(); });
+}
+function axes(W, H, m, ymax, yt, xs, xl, fmt = (v) => String(+v.toFixed(2))) {
+  let s = ""; for (const v of yt) { const y = m.t + (1 - v / ymax) * (H - m.t - m.b);
+    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}" stroke="${tok.grid}"/><text x="${m.l - 8}" y="${y + 4}" text-anchor="end" font-size="12" fill="${tok.muted}" font-family="Overpass Mono">${fmt(v)}</text>`; }
+  xs.forEach((x, i) => s += `<text x="${x}" y="${H - m.b + 20}" text-anchor="middle" font-size="12" fill="${tok.muted}" font-family="Atkinson Hyperlegible">${esc(xl[i])}</text>`);
+  return s + `<line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}" stroke="${tok.ink}"/>`;
+}
+const meanOf = (rows, f = "ade") => rows.reduce((a, r) => a + r[f], 0) / rows.length;
+
+/* ---------- headline ---------- */
+function head() {
+  const N = D.noise, P = D.metrics.pipeline;
+  $("strip").innerHTML = [["Clips measured", N.clips], ["Matched positions", N.pairs.toLocaleString("en-US")], ["Calibration failures", pct(N.bad_rate) + " of frames"], ["Error otherwise", N.good_err_median.toFixed(2) + " m"], ["Gaps ≤ 1 s", (N.gaps_le_1s * 100).toFixed(1) + "%"]]
+    .map(([a, b]) => `<span><small>${esc(a)}</small><b>${esc(b)}</b></span>`).join("");
+  const k = meanOf(P.kalman), g = meanOf(P.gru_pn), kd = meanOf(P.kalman_debiased);
+  $("lede").innerHTML = `On clean labels any smoother fills a 1 s gap within a few centimetres. On the real pipeline the observed positions are already <b>${N.good_err_median.toFixed(2)} m</b> off, so the gap barely matters: the best fill, a BiGRU trained on the measured noise, reaches <b>${g.toFixed(2)} m</b> against <b>${k.toFixed(2)} m</b> for Kalman, and a Kalman with the mean bias removed gets most of the way (<b>${kd.toFixed(2)} m</b>).`;
+  $("labClip").textContent = D.lab.clip; $("labSigma").textContent = D.lab.sigma;
+  $("t1").textContent = `With measured noise the error grows only from ${f2(P.gru_pn[0].ade)} to ${f2(P.gru_pn[4].ade)} m between a 0.2 s and a 1 s gap. ${pct(N.bad_rate)} of frames are calibration failures with a median error of ${N.bad_err_median.toFixed(0)} m; no imputer fixes those.`;
+  $("t2").textContent = `Under i.i.d. noise the first GRU beat Kalman by about 10% (${f2(meanOf(D.metrics["0.25"].gru))} vs ${f2(meanOf(D.metrics["0.25"].kalman))} m). With the measured, time-correlated noise it falls slightly behind (${f2(meanOf(P.gru))} vs ${f2(k)} m).`;
+  $("t3").textContent = `Retrained on measured noise the GRU is best (${f2(g)} m), but a Kalman that only subtracts the mean offset reaches ${f2(kd)} m. On track error Kalman and spline stay ahead (${f2(meanOf(P.kalman, "track"))} and ${f2(meanOf(P.spline, "track"))} vs ${f2(meanOf(P.gru_pn, "track"))} m).`;
+}
+
+/* ---------- sweep ---------- */
+const SWEEP = ["linear", "kalman", "kalman_debiased", "gru", "gru_pn"];
+function drawSweep() {
+  const svg = $("sSweep"), [W, H] = svgSize(svg), m = { l: 44, r: 16, t: 14, b: 34 }, conds = NOISE.slice(1), narrow = W < 460;
+  const ymax = 1.3, xs = conds.map((_, i) => m.l + 20 + i * (W - m.l - m.r - 40) / (conds.length - 1));
+  const Y = (v) => m.t + (1 - v / ymax) * (H - m.t - m.b);
+  let s = axes(W, H, m, ymax, [0, .25, .5, .75, 1, 1.25], xs, conds.map(([, l]) => narrow ? l.replace("Measured ", "") : l));
+  s += `<text x="${m.l - 36}" y="${m.t - 2}" font-size="12" fill="${tok.muted}">m</text>`;
+  for (const meth of SWEEP) { if (S.hide.has(meth)) continue;
+    const pts = conds.map(([k], i) => D.metrics[k][meth] ? [xs[i], Y(meanOf(D.metrics[k][meth]))] : null).filter(Boolean);
+    s += `<polyline fill="none" stroke="${col(meth)}" stroke-width="${meth === "gru_pn" ? 3.5 : 2}" points="${pts.map((p) => p.join(",")).join(" ")}"/>`;
+    s += pts.map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="${col(meth)}"/>`).join(""); }
+  xs.forEach((x, i) => s += `<rect x="${x - 24}" y="${m.t}" width="48" height="${H - m.t - m.b}" fill="transparent" data-i="${i}"/>`);
+  svg.innerHTML = s;
+  const tip = tipper($("fSweep"));
+  svg.querySelectorAll("rect[data-i]").forEach((r) => { r.onmouseenter = () => { const [k, l] = conds[+r.dataset.i];
+    tip.innerHTML = `<b>${esc(l)}</b><br>` + SWEEP.filter((x) => !S.hide.has(x) && D.metrics[k][x]).map((x) => `${esc(NAMES[x])}: ${f2(meanOf(D.metrics[k][x]))} m`).join("<br>");
+    tip.hidden = false; const x = +r.getAttribute("x"); tip.style.left = Math.min(x, W - 230) + "px"; tip.style.top = "10px"; }; r.onmouseleave = () => tip.hidden = true; });
+}
+
+/* ---------- breakdown ---------- */
+function breakdown() {
+  const N = D.noise, v = N.variance_share;
+  const bar = (lbl, right, parts) => `<div class="sbar"><div class="lbl"><span>${esc(lbl)}</span><span class="num">${esc(right)}</span></div><div class="tr">${parts.map(([w, c, t]) => `<i style="width:${w * 100}%;background:${c}" title="${esc(t)}">${w > .3 ? esc(t) : ""}</i>`).join("")}</div></div>`;
+  $("breakdown").innerHTML =
+    bar("All frames", `${N.clips} clips`, [[N.bad_rate, tok.bad, "Failed " + pct(N.bad_rate)], [1 - N.bad_rate, tok.good, "Usable " + pct(1 - N.bad_rate)]]) +
+    `<p class="note">Failed frames are a median ${N.bad_err_median.toFixed(0)} m off, and ${pct(N.bad_in_long_bursts)} of them come in bursts longer than 1 s. A label-free check (any player off the pitch) catches ${pct(N.detector.recall)} of them with ${pct(N.detector.precision)} precision.</p>` +
+    bar("Error on usable frames", `median ${N.good_err_median.toFixed(2)} m`, [[v.frame_shift, tok["m-gru_pn"], "Camera shift " + pct(v.frame_shift)], [v.track_offset, tok["m-kalman"], "Per track " + pct(v.track_offset)], [v.residual, tok["m-kalman_debiased"], "Per player " + pct(v.residual)]]) +
+    `<p class="note">Variance share: camera shift ${pct(v.frame_shift)} (blue), per track ${pct(v.track_offset)} (amber), per player ${pct(v.residual)} (purple). Camera shift moves every player in a frame together; per track is constant for one player; per player is the rest. Mean bias is +${N.bias[1].toFixed(2)} m in y, and frame-to-frame jitter is ${N.jitter[0].toFixed(2)} / ${N.jitter[1].toFixed(2)} m (x / y).</p>` +
+    bar("Tracks the pipeline builds", `${N.id_changes.toFixed(1)} ID changes per player`, [[N.gaps_le_1s, tok["m-gru_pn"], "Gaps ≤ 1 s " + pct(N.gaps_le_1s)], [1 - N.gaps_le_1s, tok.muted, ""]]) +
+    `<p class="note">${N.gaps_n.toLocaleString("en-US")} gaps inside labeled tracks, median ${N.gap_median} frame. Short gaps are the case that matters, which is what the benchmark tests.</p>`;
+}
+
+/* ---------- gap lab ---------- */
+const LABM = ["linear", "spline", "kalman", "gru"];
+function exErr(ex, meth) { const L = D.lab, p = ex.pred[S.cond][meth], g = ex.gt.slice(L.gapStart, L.gapStart + L.gap);
+  const e = p.map((q, j) => Math.hypot(q[0] - g[j][0], q[1] - g[j][1])); return [e.reduce((a, b) => a + b, 0) / e.length, e[Math.floor(e.length / 2)]]; }
+function drawLab() {
+  const L = D.lab, ex = L.examples[S.ex], cv = $("cLab"), r = cv.getBoundingClientRect(), d = devicePixelRatio || 1;
+  cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); const ctx = cv.getContext("2d"); ctx.setTransform(d, 0, 0, d, 0, 0);
+  const W = r.width, H = r.height, noisy = S.cond === "noisy";
+  const obs = ex.gt.map((p, k) => noisy ? [p[0] + ex.noise_cm[2 * k] / 100, p[1] + ex.noise_cm[2 * k + 1] / 100] : p);
+  const all = [...ex.gt, ...obs, ...LABM.flatMap((mm) => ex.pred[S.cond][mm])];
+  let x0 = Math.min(...all.map((p) => p[0])), x1 = Math.max(...all.map((p) => p[0])), y0 = Math.min(...all.map((p) => p[1])), y1 = Math.max(...all.map((p) => p[1]));
+  const pad = 1.2; x0 -= pad; x1 += pad; y0 -= pad; y1 += pad;
+  const sc = Math.min((W - 40) / (x1 - x0), (H - 40) / (y1 - y0)), ox = (W - (x1 - x0) * sc) / 2, oy = (H - (y1 - y0) * sc) / 2;
+  const P = (p) => [ox + (p[0] - x0) * sc, oy + (y1 - p[1]) * sc];
+  ctx.fillStyle = tok.board; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = tok.grid; ctx.lineWidth = 1;
+  for (let gx = Math.ceil(x0); gx <= x1; gx++) { const [a] = P([gx, 0]); ctx.beginPath(); ctx.moveTo(a, 0); ctx.lineTo(a, H); ctx.stroke(); }
+  for (let gy = Math.ceil(y0); gy <= y1; gy++) { const [, b] = P([0, gy]); ctx.beginPath(); ctx.moveTo(0, b); ctx.lineTo(W, b); ctx.stroke(); }
+  ctx.fillStyle = tok.muted; ctx.font = "12px 'Overpass Mono', monospace"; ctx.fillText("grid: 1 m", 10, H - 10);
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.strokeStyle = tok.ink; ctx.globalAlpha = .16; ctx.lineWidth = 14; ctx.beginPath(); ex.gt.forEach((p, i) => { const q = P(p); i ? ctx.lineTo(...q) : ctx.moveTo(...q); }); ctx.stroke(); ctx.globalAlpha = 1;
+  const gs = L.gapStart, ge = gs + L.gap;
+  obs.forEach((p, i) => { if (i >= gs && i < ge) return; const q = P(p); ctx.fillStyle = tok.ink; ctx.beginPath(); ctx.arc(q[0], q[1], 2.6, 0, 7); ctx.fill(); });
+  for (const mm of LABM) { if (S.hide.has(mm) && mm !== "spline") continue;
+    const pts = [obs[gs - 1], ...ex.pred[S.cond][mm], obs[ge]].map(P);
+    ctx.strokeStyle = col(mm); ctx.lineWidth = mm === "gru" ? 3.5 : 2.5; ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(...q) : ctx.moveTo(...q)); ctx.stroke(); }
+  const s0 = P(ex.gt[0]); ctx.fillStyle = tok.ink; ctx.fillRect(s0[0] - 5, s0[1] - 5, 10, 10);
+  const rows = LABM.map((mm) => [mm, ...exErr(ex, mm)]), best = Math.min(...rows.map((x) => x[1]));
+  $("labTbl").innerHTML = rows.map(([mm, a, mid]) => `<tr class="${a === best ? "best" : ""}"><td><i class="sw" style="background:${col(mm)};margin-right:8px;vertical-align:4px"></i>${esc(mm === "gru" ? "BiGRU" : NAMES[mm])}</td><td class="r">${fmtM(a)}</td><td class="r">${fmtM(mid)}</td></tr>`).join("");
+}
+function labControls() {
+  $("exSeg").innerHTML = D.lab.examples.map((e, i) => `<button data-i="${i}" aria-pressed="${i === S.ex}">${e.jersey ? "#" + esc(e.jersey) : "Track " + esc(e.track)}</button>`).join("");
+  $("exSeg").querySelectorAll("button").forEach((b) => b.onclick = () => { S.ex = +b.dataset.i; labControls(); drawLab(); });
+  $("condSeg").querySelectorAll("button").forEach((b) => { b.setAttribute("aria-pressed", b.dataset.c === S.cond); b.onclick = () => { S.cond = b.dataset.c; labControls(); drawLab(); }; });
+}
+
+/* ---------- by gap ---------- */
+function gapMethods() { return Object.keys(NAMES).filter((mm) => D.metrics[S.noise][mm]); }
+function drawGap() {
+  const svg = $("sGap"), [W, H] = svgSize(svg), m = { l: 50, r: 16, t: 14, b: 34 }, rows = D.metrics[S.noise], meths = gapMethods();
+  const clean = S.noise === "0.0", scale = clean ? 100 : 1;
+  const ymax0 = Math.max(...meths.filter((x) => !S.hide.has(x)).flatMap((x) => rows[x].map((r) => (r.ade + r.ci) * scale)), clean ? 1 : .1);
+  const step = clean ? 5 : ymax0 > 1 ? .25 : .1, ymax = Math.ceil(ymax0 / step) * step;
+  const gaps = rows.linear.map((r) => r.gap_s), xs = gaps.map((_, i) => m.l + 20 + i * (W - m.l - m.r - 40) / (gaps.length - 1));
+  const Y = (v) => m.t + (1 - v * scale / ymax) * (H - m.t - m.b); const yt = []; for (let v = 0; v <= ymax + 1e-9; v += step) yt.push(+v.toFixed(2));
+  let s = axes(W, H, m, ymax, yt, xs, gaps.map((g) => g + " s"));
+  s += `<text x="${m.l - 40}" y="${m.t - 2}" font-size="12" fill="${tok.muted}">${clean ? "cm" : "m"}</text>`;
+  for (const mm of meths) { if (S.hide.has(mm)) continue; const c = col(mm);
+    rows[mm].forEach((r, i) => s += `<line x1="${xs[i]}" x2="${xs[i]}" y1="${Y(r.ade - r.ci)}" y2="${Y(r.ade + r.ci)}" stroke="${c}" stroke-width="1.5"/>`);
+    s += `<polyline fill="none" stroke="${c}" stroke-width="${mm === "gru_pn" ? 3.5 : 2}" points="${rows[mm].map((r, i) => xs[i] + "," + Y(r.ade)).join(" ")}"/>`;
+    s += rows[mm].map((r, i) => `<circle cx="${xs[i]}" cy="${Y(r.ade)}" r="3.5" fill="${c}"/>`).join(""); }
+  svg.innerHTML = s;
+  const k = meanOf(rows.kalman), list = meths.map((mm) => [mm, meanOf(rows[mm]), meanOf(rows[mm], "track")]), best = Math.min(...list.map((x) => x[1]));
+  $("gapTbl").innerHTML = list.map(([mm, a, t]) => `<tr class="${a === best ? "best" : ""}"><td><i class="sw" style="background:${col(mm)};margin-right:8px;vertical-align:4px"></i>${esc(NAMES[mm])}</td><td class="r">${fmtM(a)}</td><td class="r">${mm === "kalman" ? "" : (a < k ? "−" : "+") + Math.abs(Math.round((a / k - 1) * 100)) + "%"}</td><td class="r">${fmtM(t)}</td></tr>`).join("");
+}
+function noiseControls() {
+  $("noiseSeg").innerHTML = NOISE.map(([k, l]) => `<button data-k="${k}" aria-pressed="${k === S.noise}">${esc(l)}</button>`).join("");
+  $("noiseSeg").querySelectorAll("button").forEach((b) => b.onclick = () => { S.noise = b.dataset.k; noiseControls(); keys($("kGap"), gapMethods(), redraw); drawGap(); });
+}
+
+/* ---------- measurement ---------- */
+function measured() {
+  const N = D.noise;
+  $("measNote").textContent = `GSR baseline (tracker plus camera calibration) against the labels on ${N.clips} validation clips, ${N.pairs.toLocaleString("en-US")} matched player positions.`;
+  $("kpis").innerHTML = [[pct(N.bad_rate), "Calibration failures", `median ${N.bad_err_median.toFixed(0)} m off`], [N.good_err_median.toFixed(2) + " m", "Median error, other frames", `90th pct. ${N.good_err_p90.toFixed(2)} m`],
+    ["+" + N.bias[1].toFixed(2) + " m", "Mean bias in y", `x: +${N.bias[0].toFixed(2)} m`], [pct(N.recall) + " / " + pct(N.precision), "Detection recall / precision", "IoU ≥ 0.5"], [N.id_changes.toFixed(1), "ID changes per player", `${pct(N.gaps_le_1s)} of gaps ≤ 1 s`]]
+    .map(([b, s, sm]) => `<div><b>${esc(b)}</b><span>${esc(s)}</span><small>${esc(sm)}</small></div>`).join("");
+  const mx = Math.max(...N.by_y.map((b) => b.err));
+  $("byY").innerHTML = N.by_y.map((b, i) => `<div class="sbar"><div class="lbl"><span>${esc(i === 0 ? "Far touchline " : i === N.by_y.length - 1 ? "Near touchline " : "")}<span class="num">${esc(b.bin)}</span></span><span class="num">${b.err.toFixed(2)} m</span></div><div class="tr" style="height:14px"><i style="width:${b.err / mx * 100}%;background:${tok["m-gru_pn"]}"></i></div></div>`).join("");
+}
+function drawClips() {
+  const svg = $("sClip"), [W, H] = svgSize(svg), m = { l: 40, r: 10, t: 10, b: 24 }, c = [...D.noise.per_clip].sort((a, b) => b.bad - a.bad);
+  const bw = (W - m.l - m.r) / c.length, Y = (v) => m.t + (1 - v) * (H - m.t - m.b);
+  let s = axes(W, H, m, 1, [0, .25, .5, .75, 1], [], [], (v) => Math.round(v * 100) + "%");
+  s += c.map((p, i) => `<rect x="${m.l + i * bw + 1}" y="${Y(p.bad)}" width="${Math.max(1, bw - 2)}" height="${Y(0) - Y(p.bad)}" fill="${p.bad > .5 ? tok.bad : tok.muted}" data-i="${i}"><title>${esc(p.clip)}: ${pct(p.bad)}</title></rect>`).join("");
+  s += `<text x="${W - m.r}" y="${H - 6}" text-anchor="end" font-size="12" fill="${tok.muted}">${D.noise.clips_over_half_bad} clips over 50%, ${D.noise.clips_under_5pct_bad} under 5%</text>`;
+  svg.innerHTML = s;
+}
+
+function redraw() { keys($("kSweep"), SWEEP, redraw); keys($("kGap"), gapMethods(), redraw); drawSweep(); drawGap(); drawLab(); }
+function all() { readTok(); head(); breakdown(); labControls(); noiseControls(); measured(); redraw(); drawClips(); }
+fetch("data.json").then((r) => { if (!r.ok) throw new Error("data.json " + r.status); return r.json(); }).then((d) => {
+  D = d; all();
+  const ro = new ResizeObserver(() => { drawSweep(); drawGap(); drawLab(); drawClips(); });
+  ["fSweep", "fGap", "fLab", "fClip"].forEach((id) => ro.observe($(id)));
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", all);
+  new MutationObserver(all).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+}).catch((e) => { $("lede").textContent = "Could not load data.json (" + e.message + "). Serve this folder with python -m http.server."; });
+}
+</script>
+</body>
+</html>
