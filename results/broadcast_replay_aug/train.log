@@ -1,0 +1,88 @@
+{'train': ['1874553', '1899585', '1925299', '1927964', '1953632', '1959846', '1986691', '1996435', '2006229', '2006363', '2007448', '2007721', '2013725', '2017461'], 'valid': ['2010085', '2015213', '2016236'], 'test': ['1886347', '1996436', '2011166']}
+  train (broadcast copy 0) 1874553: 16963 frames (14s)
+  train (broadcast copy 0) 1899585: 13494 frames (12s)
+  train (broadcast copy 0) 1925299: 17306 frames (14s)
+  train (broadcast copy 0) 1927964: 19517 frames (14s)
+  train (broadcast copy 0) 1953632: 16119 frames (12s)
+  train (broadcast copy 0) 1959846: 15288 frames (12s)
+  train (broadcast copy 0) 1986691: 14640 frames (13s)
+  train (broadcast copy 0) 1996435: 15809 frames (14s)
+  train (broadcast copy 0) 2006229: 15655 frames (13s)
+  train (broadcast copy 0) 2006363: 16890 frames (13s)
+  train (broadcast copy 0) 2007448: 13678 frames (12s)
+  train (broadcast copy 0) 2007721: 16646 frames (13s)
+  train (broadcast copy 0) 2013725: 14037 frames (13s)
+  train (broadcast copy 0) 2017461: 13197 frames (11s)
+[train] 434858 frames, outcomes {'pass': 376378, 'loss': 48171, 'shot': 10309}
+[valid] 44835 frames, outcomes {'pass': 39008, 'loss': 5256, 'shot': 571}
+[test] 41235 frames, outcomes {'pass': 35458, 'loss': 4541, 'shot': 1236}
+epoch  1 loss 6.958 | val bal-acc 0.688 soon-AUC 0.664 rec-top1 0.420 (release 0.532) arrive-AUC 0.873 (1190s)
+epoch  2 loss 6.604 | val bal-acc 0.752 soon-AUC 0.722 rec-top1 0.459 (release 0.677) arrive-AUC 0.889 (271s)
+epoch  3 loss 6.479 | val bal-acc 0.686 soon-AUC 0.736 rec-top1 0.479 (release 0.696) arrive-AUC 0.893 (270s)
+epoch  4 loss 6.361 | val bal-acc 0.739 soon-AUC 0.760 rec-top1 0.478 (release 0.716) arrive-AUC 0.891 (283s)
+epoch  5 loss 6.263 | val bal-acc 0.760 soon-AUC 0.765 rec-top1 0.483 (release 0.747) arrive-AUC 0.893 (264s)
+epoch  6 loss 6.147 | val bal-acc 0.734 soon-AUC 0.773 rec-top1 0.486 (release 0.735) arrive-AUC 0.892 (284s)
+epoch  7 loss 6.032 | val bal-acc 0.717 soon-AUC 0.777 rec-top1 0.478 (release 0.730) arrive-AUC 0.890 (285s)
+epoch  8 loss 5.939 | val bal-acc 0.704 soon-AUC 0.782 rec-top1 0.481 (release 0.735) arrive-AUC 0.891 (272s)
+epoch  9 loss 5.867 | val bal-acc 0.692 soon-AUC 0.785 rec-top1 0.485 (release 0.742) arrive-AUC 0.890 (281s)
+epoch 10 loss 5.825 | val bal-acc 0.695 soon-AUC 0.785 rec-top1 0.485 (release 0.743) arrive-AUC 0.890 (281s)
+{
+  "frames": 41235,
+  "possessions": 981,
+  "outcome": {
+    "balanced_accuracy": 0.6589293547510491,
+    "recall": {
+      "pass": 0.8339725872863669,
+      "loss": 0.565954635542832,
+      "shot": 0.5768608414239482
+    },
+    "auc": {
+      "pass": 0.8468751225646547,
+      "loss": 0.8370109915980593,
+      "shot": 0.9302735197829783
+    },
+    "always_pass_accuracy": 0.8599005699042076,
+    "accuracy": 0.7967503334545896
+  },
+  "release_within_1s_auc": 0.7379817976198715,
+  "receiver": {
+    "all_frames": {
+      "n": 35458,
+      "top1": 0.48014552428224944,
+      "top3": 0.7899486716678887,
+      "nearest_teammate_top1": 0.20847199503638106,
+      "random_top1": 0.09999999999999998,
+      "skillcorner_option_n": 34161,
+      "skillcorner_option_top1": 0.587746260355376,
+      "model_top1_same_frames": 0.4808407248031381
+    },
+    "possession_start": {
+      "n": 2084,
+      "top1": 0.4659309021113244,
+      "top3": 0.7840690978886756,
+      "nearest_teammate_top1": 0.23224568138195778,
+      "random_top1": 0.1,
+      "skillcorner_option_n": 1948,
+      "skillcorner_option_top1": 0.6360369609856262,
+      "model_top1_same_frames": 0.4707392197125257
+    },
+    "release_frame": {
+      "n": 2109,
+      "top1": 0.723565670934092,
+      "top3": 0.9402560455192034,
+      "nearest_teammate_top1": 0.2655286865813182,
+      "random_top1": 0.09999999999999999,
+      "skillcorner_option_n": 1973,
+      "skillcorner_option_top1": 0.6365940192600101,
+      "model_top1_same_frames": 0.7420172326406488
+    }
+  },
+  "pass_arrives": {
+    "n": 2109,
+    "completion_rate": 0.822664770033191,
+    "model_auc": 0.8742483317665551,
+    "n_with_skillcorner_xpass": 1972,
+    "model_auc_same_passes": 0.8789241186670746,
+    "skillcorner_xpass_auc": 0.8788152515908324
+  }
+}
