@@ -23,6 +23,7 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+REPO = Path(__file__).resolve().parents[1]
 from imputation.possession_model import PossessionModel, predict, tensors  # noqa: E402
 from imputation.skillcorner import OUTCOMES, build_samples, concat, load_match  # noqa: E402
 
@@ -101,6 +102,12 @@ def main():
     ap.add_argument("--epochs", type=int, default=10)
     ap.add_argument("--batch", type=int, default=256)
     ap.add_argument("--lr", type=float, default=1e-3)
+    ap.add_argument("--variant", default="full", choices=["full", "no_attention", "no_history", "no_visibility", "no_mirror"])
+    ap.add_argument("--name", default="possession_model", help="checkpoint / log / metrics file stem")
+    ap.add_argument("--augment", default="none", choices=["none", "broadcast"],
+                    help="broadcast: add a copy of the training matches with broadcast visibility, the measured "
+                         "pipeline noise, missed detections and calibration failures (scripts/broadcast_replay_eval.py)")
+    ap.add_argument("--aug-copies", type=int, default=1)
     a = ap.parse_args()
     torch.manual_seed(0)
     cache = a.cache_dir or (a.out_dir / "skillcorner_cache")
@@ -126,12 +133,35 @@ def main():
         data[s] = concat(Ds)
         pk.parent.mkdir(parents=True, exist_ok=True)
         pk.write_bytes(pickle.dumps(data[s]))
+    if a.augment == "broadcast":
+        sys.path.insert(0, str(REPO / "scripts"))
+        from broadcast_replay_eval import apply_condition, calibrate, noise_params
+        NP = calibrate(noise_params(REPO / "results" / "pipeline_noise" / "noise.json"))
+        extra = []
+        for c in range(a.aug_copies):
+            pk = cache / f"samples_train_broadcast_{c}.pkl"
+            if pk.exists():
+                extra.append(pickle.loads(pk.read_bytes()))
+                continue
+            rng = np.random.default_rng(1000 + c)
+            Ds = []
+            for mid in split["train"]:
+                t0 = time.time()
+                m = apply_condition(load_match(a.data_dir / mid, cache), "full", rng, NP)
+                D = build_samples(m)
+                D["pids_of"] = m.pids[np.where(D["idx"] >= 0, D["idx"], 0)]
+                Ds.append(D)
+                print(f"  train (broadcast copy {c}) {mid}: {len(D['outcome'])} frames ({time.time() - t0:.0f}s)", flush=True)
+            Dc = concat(Ds)
+            pk.write_bytes(pickle.dumps(Dc))
+            extra.append(Dc)
+        data["train"] = concat([data["train"], *extra])
     for s, D in data.items():
         print(f"[{s}] {len(D['outcome'])} frames, outcomes {dict(zip(OUTCOMES, np.bincount(D['outcome'], minlength=3).tolist()))}")
     Dt = data["train"]
     w = np.bincount(Dt["outcome"], minlength=3).astype(float)
     cw = torch.tensor((w.sum() / (3 * w)) ** 0.5, dtype=torch.float32)
-    model = PossessionModel()
+    model = PossessionModel(variant=a.variant if a.variant != "no_mirror" else "full")
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=1e-3)
     n = len(Dt["outcome"]); steps = n // a.batch
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, a.lr, total_steps=a.epochs * steps)
@@ -144,7 +174,7 @@ def main():
         for i in range(steps):
             idx = perm_[i * a.batch:(i + 1) * a.batch]
             car, ball, ag, mask, absxy = tensors(Dt, idx)
-            if g.random() < 0.5:  # mirror across the long axis
+            if a.variant != "no_mirror" and g.random() < 0.5:  # mirror across the long axis
                 car = car * torch.tensor([1.0, -1.0]); absxy = absxy * torch.tensor([1.0, -1.0])
                 ball = ball.clone(); ball[..., 1] *= -1
                 ag = ag.clone(); ag[..., [1, 3]] *= -1
@@ -169,11 +199,11 @@ def main():
               f"arrive-AUC {mv['pass_arrives']['model_auc']:.3f} ({time.time() - t0:.0f}s)", flush=True)
         if score > best:
             best = score
-            torch.save({"state_dict": model.state_dict(), "split": split}, a.out_dir / "possession_model.pt")
-    pd.DataFrame(log).to_csv(a.out_dir / "possession_log.csv", index=False)
-    model.load_state_dict(torch.load(a.out_dir / "possession_model.pt", weights_only=False)["state_dict"])
+            torch.save({"state_dict": model.state_dict(), "split": split, "variant": a.variant}, a.out_dir / f"{a.name}.pt")
+    pd.DataFrame(log).to_csv(a.out_dir / f"{a.name}_log.csv", index=False)
+    model.load_state_dict(torch.load(a.out_dir / f"{a.name}.pt", weights_only=False)["state_dict"])
     res = {"split": split, **{s: metrics(data[s], predict(model, data[s])) for s in ["valid", "test"]}}
-    (a.out_dir / "possession_metrics.json").write_text(json.dumps(res, indent=2))
+    (a.out_dir / f"{a.name}_metrics.json").write_text(json.dumps(res, indent=2))
     print(json.dumps(res["test"], indent=2))
 
 

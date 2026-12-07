@@ -33,8 +33,11 @@ def agent_features(ag):
 
 
 class PossessionModel(nn.Module):
-    def __init__(self, h: int = 96, layers: int = 2):
+    def __init__(self, h: int = 96, layers: int = 2, variant: str = "full"):
         super().__init__()
+        # ablations: "no_attention" skips the transformer, "no_history" freezes the carrier
+        # and ball at the current frame, "no_visibility" hides the camera-visibility flag
+        self.variant = variant
         self.hist = nn.Linear(10, h)
         self.gru = nn.GRU(h, h, num_layers=2, batch_first=True, dropout=0.1)
         self.agent = nn.Sequential(nn.Linear(8, h), nn.ReLU(), nn.Linear(h, h))
@@ -46,10 +49,17 @@ class PossessionModel(nn.Module):
 
     def forward(self, car, ball, ag, mask, absxy):
         B = car.shape[0]
+        if self.variant == "no_history":
+            car = car[:, -1:].expand_as(car)
+            ball = ball[:, -1:].expand_as(ball)
+        if self.variant == "no_visibility":
+            ag = ag.clone()
+            ag[..., 6] = 0
         hs, _ = self.gru(torch.relu(self.hist(history_features(car, ball))))
         x = torch.cat([hs[:, -1:] + self.kind.weight[0], self.agent(agent_features(ag)) + self.kind.weight[1]], 1)
         pad = torch.cat([torch.zeros(B, 1, dtype=torch.bool, device=car.device), ~mask], 1)
-        x = self.tf(x, src_key_padding_mask=pad)
+        if self.variant != "no_attention":
+            x = self.tf(x, src_key_padding_mask=pad)
         c, a = x[:, 0], x[:, 1:]
         o = self.out(torch.cat([c, absxy / 50], -1))
         pr = self.pair(torch.cat([a, c[:, None].expand_as(a)], -1))

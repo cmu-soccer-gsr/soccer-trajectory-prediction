@@ -1,0 +1,150 @@
+{
+  "split": {
+    "train": [
+      "1874553",
+      "1899585",
+      "1925299",
+      "1927964",
+      "1953632",
+      "1959846",
+      "1986691",
+      "1996435",
+      "2006229",
+      "2006363",
+      "2007448",
+      "2007721",
+      "2013725",
+      "2017461"
+    ],
+    "valid": [
+      "2010085",
+      "2015213",
+      "2016236"
+    ],
+    "test": [
+      "1886347",
+      "1996436",
+      "2011166"
+    ]
+  },
+  "valid": {
+    "frames": 44835,
+    "possessions": 957,
+    "outcome": {
+      "balanced_accuracy": 0.7598565186847449,
+      "recall": {
+        "pass": 0.872769688269073,
+        "loss": 0.4996194824961948,
+        "shot": 0.9071803852889667
+      },
+      "auc": {
+        "pass": 0.8458884374006158,
+        "loss": 0.8398776666846258,
+        "shot": 0.9839463062415192
+      },
+      "always_pass_accuracy": 0.8700345712055314,
+      "accuracy": 0.8294635887141742
+    },
+    "release_within_1s_auc": 0.7654926025303288,
+    "receiver": {
+      "all_frames": {
+        "n": 39008,
+        "top1": 0.4831573010664479,
+        "top3": 0.7932219031993437,
+        "nearest_teammate_top1": 0.20898277276456112,
+        "random_top1": 0.1,
+        "skillcorner_option_n": 37946,
+        "skillcorner_option_top1": 0.5781637063195066,
+        "model_top1_same_frames": 0.4823433299952564
+      },
+      "possession_start": {
+        "n": 2335,
+        "top1": 0.4766595289079229,
+        "top3": 0.7892933618843683,
+        "nearest_teammate_top1": 0.2171306209850107,
+        "random_top1": 0.09999999999999999,
+        "skillcorner_option_n": 2194,
+        "skillcorner_option_top1": 0.6340018231540565,
+        "model_top1_same_frames": 0.4804010938924339
+      },
+      "release_frame": {
+        "n": 2359,
+        "top1": 0.7465027554048326,
+        "top3": 0.9415006358626536,
+        "nearest_teammate_top1": 0.2390843577787198,
+        "random_top1": 0.09999999999999999,
+        "skillcorner_option_n": 2218,
+        "skillcorner_option_top1": 0.633453561767358,
+        "model_top1_same_frames": 0.7646528403967539
+      }
+    },
+    "pass_arrives": {
+      "n": 2359,
+      "completion_rate": 0.8177193726155151,
+      "model_auc": 0.892633850531062,
+      "n_with_skillcorner_xpass": 2218,
+      "model_auc_same_passes": 0.9001923176880295,
+      "skillcorner_xpass_auc": 0.9096715748516778
+    }
+  },
+  "test": {
+    "frames": 41235,
+    "possessions": 981,
+    "outcome": {
+      "balanced_accuracy": 0.6589293547510491,
+      "recall": {
+        "pass": 0.8339725872863669,
+        "loss": 0.565954635542832,
+        "shot": 0.5768608414239482
+      },
+      "auc": {
+        "pass": 0.8468751225646547,
+        "loss": 0.8370109915980593,
+        "shot": 0.9302735197829783
+      },
+      "always_pass_accuracy": 0.8599005699042076,
+      "accuracy": 0.7967503334545896
+    },
+    "release_within_1s_auc": 0.7379817976198715,
+    "receiver": {
+      "all_frames": {
+        "n": 35458,
+        "top1": 0.48014552428224944,
+        "top3": 0.7899486716678887,
+        "nearest_teammate_top1": 0.20847199503638106,
+        "random_top1": 0.09999999999999998,
+        "skillcorner_option_n": 34161,
+        "skillcorner_option_top1": 0.587746260355376,
+        "model_top1_same_frames": 0.4808407248031381
+      },
+      "possession_start": {
+        "n": 2084,
+        "top1": 0.4659309021113244,
+        "top3": 0.7840690978886756,
+        "nearest_teammate_top1": 0.23224568138195778,
+        "random_top1": 0.1,
+        "skillcorner_option_n": 1948,
+        "skillcorner_option_top1": 0.6360369609856262,
+        "model_top1_same_frames": 0.4707392197125257
+      },
+      "release_frame": {
+        "n": 2109,
+        "top1": 0.723565670934092,
+        "top3": 0.9402560455192034,
+        "nearest_teammate_top1": 0.2655286865813182,
+        "random_top1": 0.09999999999999999,
+        "skillcorner_option_n": 1973,
+        "skillcorner_option_top1": 0.6365940192600101,
+        "model_top1_same_frames": 0.7420172326406488
+      }
+    },
+    "pass_arrives": {
+      "n": 2109,
+      "completion_rate": 0.822664770033191,
+      "model_auc": 0.8742483317665551,
+      "n_with_skillcorner_xpass": 1972,
+      "model_auc_same_passes": 0.8789241186670746,
+      "skillcorner_xpass_auc": 0.8788152515908324
+    }
+  }
+}

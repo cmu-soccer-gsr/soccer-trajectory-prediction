@@ -1,0 +1,246 @@
+{'train': ['1874553', '1899585', '1925299', '1927964', '1953632', '1959846', '1986691', '1996435', '2006229', '2006363', '2007448', '2007721', '2013725', '2017461'], 'valid': ['2010085', '2015213', '2016236'], 'test': ['1886347', '1996436', '2011166']}
+  train 1874553: 16686 frames (11s)
+  train 1899585: 13229 frames (10s)
+  train 1925299: 17189 frames (13s)
+  train 1927964: 19167 frames (13s)
+  train 1953632: 15813 frames (11s)
+  train 1959846: 15070 frames (10s)
+  train 1986691: 14081 frames (10s)
+  train 1996435: 15559 frames (11s)
+  train 2006229: 15526 frames (10s)
+  train 2006363: 16454 frames (11s)
+  train 2007448: 13579 frames (10s)
+  train 2007721: 16605 frames (11s)
+  train 2013725: 13655 frames (10s)
+  train 2017461: 13006 frames (9s)
+  valid 2010085: 15377 frames (10s)
+  valid 2015213: 13819 frames (10s)
+  valid 2016236: 15639 frames (11s)
+  test 1886347: 15254 frames (11s)
+  test 1996436: 12606 frames (9s)
+  test 2011166: 13375 frames (9s)
+[train] 215619 frames, outcomes {'pass': 186514, 'loss': 23975, 'shot': 5130}
+[valid] 44835 frames, outcomes {'pass': 39008, 'loss': 5256, 'shot': 571}
+[test] 41235 frames, outcomes {'pass': 35458, 'loss': 4541, 'shot': 1236}
+epoch  1 loss 10.943 | val bal-acc 0.341 soon-AUC 0.609 rec-top1 0.355 (release 0.451) arrive-AUC 0.803 (60s)
+epoch  2 loss 10.456 | val bal-acc 0.464 soon-AUC 0.622 rec-top1 0.418 (release 0.642) arrive-AUC 0.827 (60s)
+epoch  3 loss 10.288 | val bal-acc 0.453 soon-AUC 0.639 rec-top1 0.430 (release 0.674) arrive-AUC 0.843 (62s)
+epoch  4 loss 9.968 | val bal-acc 0.636 soon-AUC 0.651 rec-top1 0.435 (release 0.675) arrive-AUC 0.837 (57s)
+epoch  5 loss 9.202 | val bal-acc 0.561 soon-AUC 0.657 rec-top1 0.435 (release 0.687) arrive-AUC 0.845 (63s)
+epoch  6 loss 8.193 | val bal-acc 0.565 soon-AUC 0.658 rec-top1 0.418 (release 0.677) arrive-AUC 0.844 (64s)
+epoch  7 loss 6.938 | val bal-acc 0.554 soon-AUC 0.666 rec-top1 0.438 (release 0.683) arrive-AUC 0.841 (64s)
+epoch  8 loss 5.853 | val bal-acc 0.601 soon-AUC 0.670 rec-top1 0.436 (release 0.676) arrive-AUC 0.845 (67s)
+epoch  9 loss 5.231 | val bal-acc 0.574 soon-AUC 0.672 rec-top1 0.441 (release 0.681) arrive-AUC 0.845 (71s)
+epoch 10 loss 5.004 | val bal-acc 0.582 soon-AUC 0.672 rec-top1 0.439 (release 0.682) arrive-AUC 0.844 (68s)
+{
+  "frames": 41235,
+  "possessions": 981,
+  "outcome": {
+    "balanced_accuracy": 0.5677447555471021,
+    "recall": {
+      "pass": 0.8214789328219302,
+      "loss": 0.20942523673199737,
+      "shot": 0.6723300970873787
+    },
+    "auc": {
+      "pass": 0.744676479741108,
+      "loss": 0.703070905710412,
+      "shot": 0.8974410747809148
+    },
+    "always_pass_accuracy": 0.8599005699042076,
+    "accuracy": 0.7496059173032618
+  },
+  "release_within_1s_auc": 0.6130399967580337,
+  "receiver": {
+    "all_frames": {
+      "n": 35458,
+      "top1": 0.4091883354955158,
+      "top3": 0.7313723278244684,
+      "nearest_teammate_top1": 0.20847199503638106,
+      "random_top1": 0.09999999999999998,
+      "skillcorner_option_n": 34161,
+      "skillcorner_option_top1": 0.587746260355376,
+      "model_top1_same_frames": 0.40982406838207314
+    },
+    "possession_start": {
+      "n": 2084,
+      "top1": 0.4208253358925144,
+      "top3": 0.736084452975048,
+      "nearest_teammate_top1": 0.23224568138195778,
+      "random_top1": 0.1,
+      "skillcorner_option_n": 1948,
+      "skillcorner_option_top1": 0.6360369609856262,
+      "model_top1_same_frames": 0.4204312114989733
+    },
+    "release_frame": {
+      "n": 2109,
+      "top1": 0.6495969653864391,
+      "top3": 0.9075391180654339,
+      "nearest_teammate_top1": 0.2655286865813182,
+      "random_top1": 0.09999999999999999,
+      "skillcorner_option_n": 1973,
+      "skillcorner_option_top1": 0.6365940192600101,
+      "model_top1_same_frames": 0.6594019260010137
+    }
+  },
+  "pass_arrives": {
+    "n": 2109,
+    "completion_rate": 0.822664770033191,
+    "model_auc": 0.8163879856370109,
+    "n_with_skillcorner_xpass": 1972,
+    "model_auc_same_passes": 0.824459195442883,
+    "skillcorner_xpass_auc": 0.8788152515908324
+  }
+}
+VARIANT_DONE no_attention
+{'train': ['1874553', '1899585', '1925299', '1927964', '1953632', '1959846', '1986691', '1996435', '2006229', '2006363', '2007448', '2007721', '2013725', '2017461'], 'valid': ['2010085', '2015213', '2016236'], 'test': ['1886347', '1996436', '2011166']}
+[train] 215619 frames, outcomes {'pass': 186514, 'loss': 23975, 'shot': 5130}
+[valid] 44835 frames, outcomes {'pass': 39008, 'loss': 5256, 'shot': 571}
+[test] 41235 frames, outcomes {'pass': 35458, 'loss': 4541, 'shot': 1236}
+epoch  1 loss 10.784 | val bal-acc 0.673 soon-AUC 0.641 rec-top1 0.387 (release 0.485) arrive-AUC 0.859 (190s)
+epoch  2 loss 10.303 | val bal-acc 0.691 soon-AUC 0.689 rec-top1 0.406 (release 0.510) arrive-AUC 0.880 (178s)
+epoch  3 loss 10.176 | val bal-acc 0.729 soon-AUC 0.703 rec-top1 0.424 (release 0.568) arrive-AUC 0.885 (159s)
+epoch  4 loss 10.073 | val bal-acc 0.751 soon-AUC 0.717 rec-top1 0.443 (release 0.574) arrive-AUC 0.880 (152s)
+epoch  5 loss 9.927 | val bal-acc 0.673 soon-AUC 0.718 rec-top1 0.429 (release 0.582) arrive-AUC 0.883 (153s)
+epoch  6 loss 9.781 | val bal-acc 0.690 soon-AUC 0.720 rec-top1 0.445 (release 0.564) arrive-AUC 0.886 (157s)
+epoch  7 loss 9.474 | val bal-acc 0.684 soon-AUC 0.723 rec-top1 0.450 (release 0.581) arrive-AUC 0.883 (154s)
+epoch  8 loss 9.166 | val bal-acc 0.716 soon-AUC 0.725 rec-top1 0.446 (release 0.585) arrive-AUC 0.884 (152s)
+epoch  9 loss 9.003 | val bal-acc 0.704 soon-AUC 0.724 rec-top1 0.450 (release 0.579) arrive-AUC 0.884 (153s)
+epoch 10 loss 8.914 | val bal-acc 0.705 soon-AUC 0.724 rec-top1 0.449 (release 0.585) arrive-AUC 0.885 (158s)
+{
+  "frames": 41235,
+  "possessions": 981,
+  "outcome": {
+    "balanced_accuracy": 0.6784649292359016,
+    "recall": {
+      "pass": 0.8086186474138417,
+      "loss": 0.5463554283197534,
+      "shot": 0.68042071197411
+    },
+    "auc": {
+      "pass": 0.8225701286578235,
+      "loss": 0.815781599831682,
+      "shot": 0.9108672296095428
+    },
+    "always_pass_accuracy": 0.8599005699042076,
+    "accuracy": 0.7758942645810598
+  },
+  "release_within_1s_auc": 0.6693940128587222,
+  "receiver": {
+    "all_frames": {
+      "n": 35458,
+      "top1": 0.41815669242484066,
+      "top3": 0.7516216368661515,
+      "nearest_teammate_top1": 0.20847199503638106,
+      "random_top1": 0.09999999999999998,
+      "skillcorner_option_n": 34161,
+      "skillcorner_option_top1": 0.587746260355376,
+      "model_top1_same_frames": 0.4157372442258716
+    },
+    "possession_start": {
+      "n": 2084,
+      "top1": 0.395873320537428,
+      "top3": 0.7418426103646834,
+      "nearest_teammate_top1": 0.23224568138195778,
+      "random_top1": 0.1,
+      "skillcorner_option_n": 1948,
+      "skillcorner_option_top1": 0.6360369609856262,
+      "model_top1_same_frames": 0.4004106776180698
+    },
+    "release_frame": {
+      "n": 2109,
+      "top1": 0.5576102418207681,
+      "top3": 0.8677098150782361,
+      "nearest_teammate_top1": 0.2655286865813182,
+      "random_top1": 0.09999999999999999,
+      "skillcorner_option_n": 1973,
+      "skillcorner_option_top1": 0.6365940192600101,
+      "model_top1_same_frames": 0.5681702990369994
+    }
+  },
+  "pass_arrives": {
+    "n": 2109,
+    "completion_rate": 0.822664770033191,
+    "model_auc": 0.8715560418560927,
+    "n_with_skillcorner_xpass": 1972,
+    "model_auc_same_passes": 0.8770351277766009,
+    "skillcorner_xpass_auc": 0.8788152515908324
+  }
+}
+VARIANT_DONE no_history
+{'train': ['1874553', '1899585', '1925299', '1927964', '1953632', '1959846', '1986691', '1996435', '2006229', '2006363', '2007448', '2007721', '2013725', '2017461'], 'valid': ['2010085', '2015213', '2016236'], 'test': ['1886347', '1996436', '2011166']}
+[train] 215619 frames, outcomes {'pass': 186514, 'loss': 23975, 'shot': 5130}
+[valid] 44835 frames, outcomes {'pass': 39008, 'loss': 5256, 'shot': 571}
+[test] 41235 frames, outcomes {'pass': 35458, 'loss': 4541, 'shot': 1236}
+epoch  1 loss 10.708 | val bal-acc 0.678 soon-AUC 0.650 rec-top1 0.432 (release 0.568) arrive-AUC 0.860 (159s)
+epoch  2 loss 10.188 | val bal-acc 0.733 soon-AUC 0.702 rec-top1 0.464 (release 0.669) arrive-AUC 0.883 (156s)
+epoch  3 loss 10.027 | val bal-acc 0.732 soon-AUC 0.736 rec-top1 0.478 (release 0.699) arrive-AUC 0.891 (150s)
+epoch  4 loss 9.910 | val bal-acc 0.783 soon-AUC 0.761 rec-top1 0.497 (release 0.726) arrive-AUC 0.891 (152s)
+epoch  5 loss 9.771 | val bal-acc 0.703 soon-AUC 0.776 rec-top1 0.484 (release 0.754) arrive-AUC 0.890 (150s)
+epoch  6 loss 9.679 | val bal-acc 0.692 soon-AUC 0.783 rec-top1 0.505 (release 0.761) arrive-AUC 0.892 (152s)
+epoch  7 loss 9.473 | val bal-acc 0.684 soon-AUC 0.790 rec-top1 0.505 (release 0.773) arrive-AUC 0.892 (157s)
+epoch  8 loss 9.271 | val bal-acc 0.717 soon-AUC 0.794 rec-top1 0.499 (release 0.772) arrive-AUC 0.895 (161s)
+epoch  9 loss 9.182 | val bal-acc 0.701 soon-AUC 0.793 rec-top1 0.501 (release 0.775) arrive-AUC 0.895 (161s)
+epoch 10 loss 9.112 | val bal-acc 0.702 soon-AUC 0.795 rec-top1 0.499 (release 0.772) arrive-AUC 0.895 (162s)
+{
+  "frames": 41235,
+  "possessions": 981,
+  "outcome": {
+    "balanced_accuracy": 0.7081736763413939,
+    "recall": {
+      "pass": 0.7707710530768797,
+      "loss": 0.6450121118696323,
+      "shot": 0.7087378640776699
+    },
+    "auc": {
+      "pass": 0.8415821601730584,
+      "loss": 0.8254692891124652,
+      "shot": 0.935417843374887
+    },
+    "always_pass_accuracy": 0.8599005699042076,
+    "accuracy": 0.7550624469504063
+  },
+  "release_within_1s_auc": 0.7158418158059264,
+  "receiver": {
+    "all_frames": {
+      "n": 35458,
+      "top1": 0.48217609566247394,
+      "top3": 0.7986068024141237,
+      "nearest_teammate_top1": 0.20847199503638106,
+      "random_top1": 0.09999999999999998,
+      "skillcorner_option_n": 34161,
+      "skillcorner_option_top1": 0.587746260355376,
+      "model_top1_same_frames": 0.4803430812915313
+    },
+    "possession_start": {
+      "n": 2084,
+      "top1": 0.4731285988483685,
+      "top3": 0.8027831094049904,
+      "nearest_teammate_top1": 0.23224568138195778,
+      "random_top1": 0.1,
+      "skillcorner_option_n": 1948,
+      "skillcorner_option_top1": 0.6360369609856262,
+      "model_top1_same_frames": 0.47895277207392195
+    },
+    "release_frame": {
+      "n": 2109,
+      "top1": 0.7083926031294452,
+      "top3": 0.944049312470365,
+      "nearest_teammate_top1": 0.2655286865813182,
+      "random_top1": 0.09999999999999999,
+      "skillcorner_option_n": 1973,
+      "skillcorner_option_top1": 0.6365940192600101,
+      "model_top1_same_frames": 0.7242777496198682
+    }
+  },
+  "pass_arrives": {
+    "n": 2109,
+    "completion_rate": 0.822664770033191,
+    "model_auc": 0.8769853133813127,
+    "n_with_skillcorner_xpass": 1972,
+    "model_auc_same_passes": 0.8831493381666392,
+    "skillcorner_xpass_auc": 0.8788152515908324
+  }
+}
+VARIANT_DONE no_visibility
+ABL_ALLDONE
